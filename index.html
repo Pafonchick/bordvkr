@@ -1,0 +1,1669 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinBoard Pro</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Arial,sans-serif;background:#07101e;color:#dde3ee;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:#07101e}
+::-webkit-scrollbar-thumb{background:#2d3b52;border-radius:3px}
+
+/* TOP BAR */
+.topbar{height:52px;min-height:52px;background:#0d1a2d;border-bottom:1px solid #1c2e45;display:flex;align-items:center;justify-content:space-between;padding:0 18px;gap:12px}
+.logo{display:flex;align-items:center;gap:9px;font-size:16px;font-weight:800;color:#fff}
+.logo-icon{width:30px;height:30px;background:linear-gradient(135deg,#2563eb,#7c3aed);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px}
+.top-right{display:flex;align-items:center;gap:8px}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:12px;font-size:11px;font-weight:600}
+.badge-green{background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.3);color:#10b981}
+.badge-blue{background:rgba(37,99,235,.12);border:1px solid rgba(37,99,235,.3);color:#60a5fa}
+.badge-purple{background:rgba(124,58,237,.12);border:1px solid rgba(124,58,237,.3);color:#a78bfa}
+.dot{width:6px;height:6px;border-radius:50%;background:currentColor;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid;transition:all .15s}
+.btn-upload{background:rgba(37,99,235,.1);border-color:rgba(37,99,235,.3);color:#60a5fa}
+.btn-upload:hover{background:rgba(37,99,235,.2)}
+.btn-csv{background:rgba(16,185,129,.1);border-color:rgba(16,185,129,.3);color:#10b981}
+.btn-csv:hover{background:rgba(16,185,129,.2)}
+.btn-fs{background:rgba(255,255,255,.05);border-color:#1c2e45;color:#8899b0}
+.btn-fs:hover{background:rgba(255,255,255,.1)}
+
+/* LAYOUT */
+.body{display:flex;flex:1;overflow:hidden}
+
+/* SIDEBAR */
+.sidebar{width:230px;min-width:230px;background:#0d1a2d;border-right:1px solid #1c2e45;display:flex;flex-direction:column;overflow:hidden}
+.sidebar-top{padding:12px 12px 8px;border-bottom:1px solid #1c2e45}
+.sidebar-label{font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#4b6282;margin-bottom:8px}
+.group-btns{display:flex;flex-wrap:wrap;gap:4px}
+.gbtn{padding:4px 8px;border-radius:6px;font-size:10px;font-weight:700;cursor:pointer;border:1px solid #1c2e45;color:#4b6282;background:none;transition:all .15s}
+.gbtn:hover{border-color:#2563eb;color:#60a5fa}
+.gbtn.active{background:rgba(37,99,235,.15);border-color:rgba(37,99,235,.4);color:#60a5fa}
+.sidebar-scroll{flex:1;overflow-y:auto;padding:8px}
+.cat-hdr{display:flex;align-items:center;justify-content:space-between;padding:5px 8px;border-radius:7px;cursor:pointer;font-size:10px;font-weight:700;letter-spacing:.3px;color:#4b6282;text-transform:uppercase;transition:background .15s}
+.cat-hdr:hover{background:rgba(255,255,255,.04)}
+.cat-items{display:block}
+.cat-items.hidden{display:none}
+.mitem{display:flex;align-items:center;gap:7px;padding:5px 8px 5px 18px;border-radius:6px;cursor:pointer;font-size:11px;color:#8899b0;transition:all .15s}
+.mitem:hover{background:rgba(255,255,255,.04);color:#dde3ee}
+.mitem.active{background:rgba(37,99,235,.12);color:#60a5fa;font-weight:600}
+.mitem-dot{width:5px;height:5px;border-radius:50%;background:currentColor;flex-shrink:0}
+.sidebar-bottom{padding:10px 12px;border-top:1px solid #1c2e45;font-size:11px}
+.sidebar-active-lbl{font-size:9px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#4b6282;margin-bottom:3px}
+.sidebar-active-val{color:#60a5fa;font-weight:700;word-break:break-word;line-height:1.3}
+
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+
+/* CONTROL BAR */
+.controls{background:#0d1a2d;border-bottom:1px solid #1c2e45;padding:10px 16px;display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.ctrl-group{display:flex;flex-direction:column;gap:4px}
+.ctrl-lbl{font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#4b6282;display:flex;align-items:center;gap:5px}
+.cdot{width:7px;height:7px;border-radius:50%;display:inline-block}
+.ctrl-group select,.ctrl-group input{background:#07101e;border:1px solid #1c2e45;color:#dde3ee;font-family:inherit;font-size:12px;padding:5px 9px;border-radius:7px;outline:none;cursor:pointer;min-width:140px}
+.ctrl-group select:focus{border-color:#2563eb}
+.ctrl-sep{width:1px;height:40px;background:#1c2e45;align-self:flex-end}
+.range-wrap{display:flex;gap:3px}
+.rbtn{padding:5px 9px;border:1px solid #1c2e45;border-radius:5px;font-size:10px;font-weight:700;color:#4b6282;background:none;cursor:pointer;transition:all .15s}
+.rbtn:hover{border-color:#2563eb;color:#60a5fa}
+.rbtn.active{background:rgba(37,99,235,.15);border-color:rgba(37,99,235,.4);color:#60a5fa}
+.ctype-wrap{display:flex;background:#07101e;border:1px solid #1c2e45;border-radius:7px;padding:2px;gap:2px}
+.ctbtn{padding:4px 8px;border-radius:5px;border:none;background:transparent;cursor:pointer;font-size:13px;color:#4b6282;transition:all .15s}
+.ctbtn:hover{background:rgba(255,255,255,.06)}
+.ctbtn.active{background:#2563eb;box-shadow:0 0 10px rgba(37,99,235,.4)}
+.toggle-btn{padding:5px 10px;border-radius:7px;font-size:11px;font-weight:700;cursor:pointer;transition:all .15s;border:1px solid}
+.toggle-on{background:rgba(37,99,235,.15);border-color:rgba(37,99,235,.35);color:#60a5fa}
+.toggle-off{background:rgba(255,255,255,.04);border-color:#1c2e45;color:#4b6282}
+.pct-on{background:rgba(245,158,11,.15);border-color:rgba(245,158,11,.35);color:#fbbf24}
+
+/* DASHBOARD SCROLL */
+.dash{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+
+/* KPI CARDS */
+.kpi-row{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.kpi-card{background:#0d1a2d;border:1px solid #1c2e45;border-radius:11px;padding:12px 14px;position:relative;overflow:hidden;transition:transform .2s,border-color .2s}
+.kpi-card:hover{transform:translateY(-1px);border-color:#2d3b52}
+.kpi-bar{position:absolute;top:0;left:0;right:0;height:2px}
+.kpi-lbl{font-size:9px;font-weight:700;letter-spacing:.3px;color:#4b6282;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi-val{font-size:18px;font-weight:800;font-family:'Courier New',monospace;letter-spacing:-1px;line-height:1;margin-bottom:5px}
+.kpi-change{font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:space-between}
+.up{color:#10b981}.down{color:#f43f5e}.neutral{color:#4b6282}
+
+/* CHART GRID */
+.chart-grid{display:grid;grid-template-columns:2fr 1fr;gap:12px}
+.chart-card{background:#0d1a2d;border:1px solid #1c2e45;border-radius:11px;overflow:hidden}
+.chart-hdr{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border-bottom:1px solid #1c2e45}
+.chart-title{font-size:12px;font-weight:700;color:#dde3ee}
+.chart-sub{font-size:10px;color:#4b6282;margin-top:1px}
+.chart-body{padding:12px;position:relative}
+.chart-body canvas{max-height:280px}
+.chart-legend{display:flex;flex-wrap:wrap;gap:8px;padding:0 12px 10px;font-size:11px;color:#8899b0;font-weight:600}
+.leg-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px}
+
+/* SECONDARY CHARTS */
+.sec-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.sec-card{background:#0d1a2d;border:1px solid #1c2e45;border-radius:11px;overflow:hidden}
+.sec-hdr{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid #1c2e45}
+.sec-select{flex:1;background:transparent;border:none;color:#dde3ee;font-family:inherit;font-size:11px;font-weight:700;outline:none;cursor:pointer}
+.sec-types{display:flex;gap:2px}
+.stbtn{background:none;border:none;cursor:pointer;padding:3px 6px;border-radius:4px;font-size:12px;color:#4b6282;transition:all .15s}
+.stbtn:hover{background:rgba(255,255,255,.06);color:#dde3ee}
+.stbtn.active{background:rgba(37,99,235,.2);color:#60a5fa}
+.sec-body{padding:10px}
+.sec-body canvas{max-height:190px}
+
+/* TABLE */
+.tbl-card{background:#0d1a2d;border:1px solid #1c2e45;border-radius:11px;overflow:hidden}
+.tbl-hdr{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid #1c2e45}
+.tbl-title{font-size:12px;font-weight:700}
+.tbl-controls{display:flex;gap:7px;align-items:center}
+.tbl-search{background:#07101e;border:1px solid #1c2e45;color:#dde3ee;font-family:inherit;font-size:11px;padding:5px 10px;border-radius:7px;outline:none;width:180px}
+.tbl-search:focus{border-color:#2563eb}
+.tbl-wrap{overflow-x:auto;max-height:260px}
+table{width:100%;border-collapse:collapse;font-size:11px;white-space:nowrap}
+thead th{padding:7px 12px;text-align:right;background:#0a1525;color:#4b6282;font-weight:700;font-size:9px;letter-spacing:.7px;text-transform:uppercase;border-bottom:1px solid #1c2e45;position:sticky;top:0;z-index:5;cursor:pointer;user-select:none}
+thead th:first-child,thead th:nth-child(2){text-align:left;position:sticky;left:0;z-index:10;background:#0a1525}
+thead th:first-child{left:0}
+thead th:hover{color:#dde3ee}
+tbody tr{border-bottom:1px solid rgba(255,255,255,.03);transition:background .1s}
+tbody tr:hover{background:rgba(255,255,255,.03)}
+tbody td{padding:6px 12px;color:#8899b0;text-align:right;font-family:'Courier New',monospace;font-size:10px}
+tbody td:first-child{font-family:'Segoe UI',Arial,sans-serif;font-size:11px;font-weight:700;color:#dde3ee;text-align:left;position:sticky;left:0;background:#0d1a2d;z-index:3}
+tbody td:nth-child(2){font-family:'Segoe UI',Arial,sans-serif;font-weight:700;color:#60a5fa;text-align:left}
+.cell-pos{color:#10b981!important}.cell-neg{color:#f43f5e!important}.cell-top{color:#10b981!important;font-weight:700!important}
+
+/* NOTIF */
+.notif{position:fixed;bottom:18px;right:18px;background:#0d1a2d;border:1px solid #2d3b52;border-radius:10px;padding:11px 15px;font-size:12px;z-index:999;transform:translateY(80px);opacity:0;transition:all .3s;max-width:300px}
+.notif.show{transform:translateY(0);opacity:1}
+.notif-title{font-weight:700;color:#10b981;margin-bottom:2px}
+
+.quick-sel{background:#07101e;border:1px solid #1c2e45;color:#dde3ee;font-family:inherit;font-size:11px;font-weight:600;padding:4px 8px;border-radius:7px;outline:none;cursor:pointer;max-width:200px}
+
+/* ─── CUSTOM DROPDOWN (единый стиль выбора параметра) ─── */
+.cdrop{position:relative;font-family:inherit}
+.cdrop-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  background:#07101e;border:1px solid #1c2e45;color:#dde3ee;font-family:inherit;font-size:12px;font-weight:600;
+  padding:6px 10px;border-radius:7px;cursor:pointer;outline:none;transition:border-color .15s,box-shadow .15s;width:100%}
+.cdrop-trigger:hover{border-color:#2d4a72}
+.cdrop.open .cdrop-trigger{border-color:#2563eb;box-shadow:0 0 0 2px rgba(37,99,235,.18)}
+.cdrop-trigger .cdrop-val{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cdrop-trigger .cdrop-arrow{flex-shrink:0;font-size:9px;color:#4b6282;transition:transform .2s}
+.cdrop.open .cdrop-trigger .cdrop-arrow{transform:rotate(180deg);color:#60a5fa}
+.cdrop-panel{position:absolute;z-index:600;top:calc(100% + 5px);left:0;min-width:100%;max-width:340px;
+  background:#0d1a2d;border:1px solid #2d3b52;border-radius:10px;box-shadow:0 14px 40px rgba(0,0,0,.55);
+  overflow:hidden;display:none;flex-direction:column;animation:cdropIn .14s ease}
+.cdrop.open .cdrop-panel{display:flex}
+.cdrop-panel.up{top:auto;bottom:calc(100% + 5px)}
+.cdrop-panel.right{left:auto;right:0}
+@keyframes cdropIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+.cdrop-search-wrap{padding:8px;border-bottom:1px solid #1c2e45;position:sticky;top:0;background:#0d1a2d}
+.cdrop-search{width:100%;background:#07101e;border:1px solid #1c2e45;color:#dde3ee;font-family:inherit;font-size:12px;
+  padding:6px 9px;border-radius:7px;outline:none}
+.cdrop-search:focus{border-color:#2563eb}
+.cdrop-list{overflow-y:auto;max-height:300px;padding:5px}
+.cdrop-grp{font-size:9px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#4b6282;
+  padding:7px 9px 3px;position:sticky;top:0;background:#0d1a2d}
+.cdrop-opt{display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:6px;font-size:12px;color:#aab4c8;
+  cursor:pointer;transition:background .12s,color .12s}
+.cdrop-opt:hover{background:rgba(255,255,255,.05);color:#dde3ee}
+.cdrop-opt.sel{background:rgba(37,99,235,.16);color:#60a5fa;font-weight:600}
+.cdrop-opt.sel::before{content:'✓';font-size:11px}
+.cdrop-opt .cd-dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0;opacity:.6}
+.cdrop-empty{padding:14px;text-align:center;font-size:11px;color:#4b6282}
+
+/* ─── KPI CONTROL BAR (3-й экран) ─── */
+.kpi-panel{display:flex;flex-direction:column;gap:9px}
+.kpi-ctrlbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  background:#0b1626;border:1px solid #1c2e45;border-radius:11px;padding:8px 12px}
+.kpi-ctrlbar .kc-title{font-size:11px;font-weight:700;color:#dde3ee;display:flex;align-items:center;gap:6px}
+.kpi-ctrlbar .kc-sub{font-size:10px;color:#4b6282;font-weight:500}
+.kpi-ctrl-item{display:flex;align-items:center;gap:6px}
+.kpi-ctrl-item .kc-lbl{font-size:9px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#4b6282}
+.kpi-yearsel{min-width:120px}
+.kc-spacer{flex:1}
+.kc-toggle{padding:5px 11px;border-radius:7px;font-size:10px;font-weight:700;cursor:pointer;border:1px solid;transition:all .15s;white-space:nowrap}
+.kc-on{background:rgba(16,185,129,.14);border-color:rgba(16,185,129,.35);color:#10b981}
+.kc-off{background:rgba(255,255,255,.04);border-color:#1c2e45;color:#4b6282}
+.kc-diff{background:rgba(124,58,237,.14);border-color:rgba(124,58,237,.4);color:#a78bfa}
+.kc-diff:hover{background:rgba(124,58,237,.24)}
+/* per-card metric picker */
+.kpi-card .kpi-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px}
+.kpi-card .kpi-metricbtn{background:none;border:none;color:#4b6282;cursor:pointer;font-size:11px;padding:2px 3px;border-radius:5px;flex-shrink:0;transition:all .15s}
+.kpi-card .kpi-metricbtn:hover{background:rgba(255,255,255,.08);color:#60a5fa}
+.kpi-card .kpi-lbl{margin-bottom:0}
+
+/* ─── MODAL (разница с прошлым годом) ─── */
+.modal-overlay{position:fixed;inset:0;background:rgba(3,8,18,.72);backdrop-filter:blur(3px);z-index:1000;
+  display:none;align-items:center;justify-content:center;padding:20px;animation:fadeIn .15s ease}
+.modal-overlay.show{display:flex}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal{background:#0d1a2d;border:1px solid #2d3b52;border-radius:14px;width:100%;max-width:860px;max-height:86vh;
+  display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.6);animation:modalIn .2s ease}
+@keyframes modalIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+.modal-hdr{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid #1c2e45;
+  background:linear-gradient(90deg,rgba(124,58,237,.10),transparent)}
+.modal-hdr .mh-title{font-size:14px;font-weight:800;color:#fff;display:flex;align-items:center;gap:8px}
+.modal-hdr .mh-sub{font-size:11px;color:#8899b0;margin-top:2px}
+.modal-close{background:rgba(255,255,255,.05);border:1px solid #1c2e45;color:#8899b0;width:30px;height:30px;border-radius:8px;
+  cursor:pointer;font-size:16px;line-height:1;transition:all .15s;flex-shrink:0}
+.modal-close:hover{background:rgba(244,63,94,.15);border-color:rgba(244,63,94,.4);color:#f43f5e}
+.modal-controls{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid #1c2e45}
+.modal-body{overflow-y:auto;padding:4px 0}
+.diff-comp-block{padding:12px 18px;border-bottom:1px solid rgba(255,255,255,.04)}
+.diff-comp-title{font-size:12px;font-weight:800;color:#60a5fa;margin-bottom:8px;display:flex;align-items:center;gap:7px}
+.diff-comp-title .dct-dot{width:9px;height:9px;border-radius:50%}
+.diff-table{width:100%;border-collapse:collapse;font-size:11px}
+.diff-table th{text-align:right;padding:6px 10px;font-size:9px;letter-spacing:.5px;text-transform:uppercase;color:#4b6282;
+  font-weight:700;border-bottom:1px solid #1c2e45;background:#0a1525;position:sticky;top:0}
+.diff-table th:first-child{text-align:left}
+.diff-table td{padding:5px 10px;text-align:right;font-family:'Courier New',monospace;color:#aab4c8;border-bottom:1px solid rgba(255,255,255,.03)}
+.diff-table td:first-child{text-align:left;font-family:'Segoe UI',Arial,sans-serif;color:#dde3ee;font-weight:600}
+.diff-table tr:hover td{background:rgba(255,255,255,.025)}
+.d-chip{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:11px;font-size:10px;font-weight:800;font-family:'Segoe UI',Arial,sans-serif}
+.d-up{background:rgba(16,185,129,.13);color:#10b981}
+.d-down{background:rgba(244,63,94,.13);color:#f43f5e}
+.d-flat{background:rgba(255,255,255,.05);color:#4b6282}
+
+/* ─── ПАНЕЛЬ ЛИДЕРОВ (правый нижний график) ─── */
+.lead-card{display:flex;flex-direction:column}
+.lead-card .sec-hdr{align-items:center}
+.lead-title{font-size:12px;font-weight:800;color:#fbbf24;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  display:flex;align-items:center;gap:5px;flex:1;min-width:0}
+.lead-hdr-right{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.lead-yr-lbl{font-size:9px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:#4b6282}
+.lead-body{padding:10px 12px}
+.lead-wrap{display:flex;flex-direction:column;gap:10px}
+.lead-years{display:flex;gap:6px;flex-wrap:wrap}
+.lead-year-chip{flex:1 1 auto;min-width:84px;background:#0a1525;border:1px solid #1c2e45;border-radius:9px;
+  padding:6px 8px;cursor:pointer;text-align:left;transition:all .15s;display:flex;flex-direction:column;gap:2px}
+.lead-year-chip:hover{border-color:#2d4a72;background:#0c1a2e}
+.lead-year-chip.active{border-color:#fbbf24;background:rgba(251,191,36,.10);box-shadow:0 0 0 1px rgba(251,191,36,.25)}
+.lead-year-chip .lyc-year{font-size:11px;font-weight:800;color:#dde3ee}
+.lead-year-chip .lyc-lead{font-size:10px;color:#8899b0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lead-year-chip.active .lyc-lead{color:#fbbf24}
+.lead-hint{font-size:9.5px;color:#7a869c;font-style:italic}
+.lead-list{display:flex;flex-direction:column;gap:7px}
+.lead-row{display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:9px;background:#0a1525;border:1px solid #15263d;transition:all .15s}
+.lead-row.leader{background:linear-gradient(90deg,rgba(251,191,36,.12),rgba(251,191,36,.02));border-color:rgba(251,191,36,.4)}
+.lead-rank{flex-shrink:0;width:26px;height:26px;display:flex;align-items:center;justify-content:center;
+  font-size:15px;font-weight:800;border-radius:8px;color:#8899b0;background:rgba(255,255,255,.04)}
+.lead-rank.r1,.lead-rank.r2,.lead-rank.r3{background:transparent;font-size:18px}
+.lead-row.leader .lead-rank{filter:drop-shadow(0 0 5px rgba(251,191,36,.5))}
+.lead-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.lead-name{font-size:12px;font-weight:700;color:#dde3ee;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lead-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.lead-crown{font-size:9px;font-weight:800;color:#fbbf24;background:rgba(251,191,36,.14);padding:1px 6px;border-radius:9px;letter-spacing:.3px}
+.lead-track{height:7px;border-radius:5px;background:rgba(255,255,255,.05);overflow:hidden}
+.lead-fill{height:100%;border-radius:5px;transition:width .5s ease}
+.lead-val{flex-shrink:0;font-family:'Courier New',monospace;font-size:13px;font-weight:800;text-align:right;min-width:54px}
+.lead-empty{padding:20px;text-align:center;font-size:11px;color:#4b6282}
+
+
+/* ─── HAMBURGER + OVERLAY (база) ─── */
+.menu-btn{display:none;background:rgba(255,255,255,.05);border:1px solid #1c2e45;color:#dde3ee;
+  width:36px;height:36px;border-radius:9px;font-size:18px;line-height:1;cursor:pointer;flex-shrink:0}
+.menu-btn:hover{background:rgba(37,99,235,.15);border-color:rgba(37,99,235,.4);color:#60a5fa}
+.sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(3,8,18,.6);backdrop-filter:blur(2px);z-index:850}
+.sidebar-overlay.show{display:block}
+
+/* ═══════════════════════ АДАПТАЦИЯ ПОД ПЛАНШЕТ/ТЕЛЕФОН ═══════════════════════ */
+@media (max-width:900px){
+  /* документ скроллится целиком, а не только внутренняя область */
+  html,body{height:auto;min-height:100vh;overflow-y:auto;overflow-x:hidden}
+  body{display:block}
+  .body{display:block;overflow:visible}
+  .main{display:block;overflow:visible}
+  .dash{overflow:visible;padding:12px}
+
+  /* верхняя панель — компактная, липкая */
+  .topbar{position:sticky;top:0;z-index:800;height:auto;min-height:50px;flex-wrap:wrap;padding:8px 12px;gap:8px}
+  .menu-btn{display:inline-flex;align-items:center;justify-content:center}
+  .logo{font-size:14px;flex:1}
+  .top-right{gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  .badge{font-size:10px;padding:3px 7px}
+  .btn{padding:6px 9px}
+
+  /* боковая панель → выезжающее меню */
+  .sidebar{position:fixed;top:0;left:0;bottom:0;width:82%;max-width:320px;z-index:900;
+    transform:translateX(-105%);transition:transform .26s ease;box-shadow:4px 0 30px rgba(0,0,0,.5)}
+  .sidebar.open{transform:translateX(0)}
+
+  /* панель управления — переносы, элементы тянутся на всю ширину */
+  .controls{padding:10px 12px;gap:10px;align-items:stretch}
+  .ctrl-sep{display:none}
+  .ctrl-group{flex:1 1 46%;min-width:140px}
+  .ctrl-group select,.ctrl-group input{min-width:0;width:100%}
+  .range-wrap{flex-wrap:wrap}
+  .range-wrap .rbtn{flex:1 1 auto;text-align:center}
+  /* ряд типов графика — горизонтальная прокрутка, чтобы все влезли */
+  .ctype-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;flex-wrap:nowrap}
+  .ctbtn{flex:0 0 auto;font-size:15px;padding:6px 9px}
+
+  /* KPI: 6 колонок → 2 */
+  .kpi-row{grid-template-columns:repeat(2,1fr);gap:8px}
+  .kpi-val{font-size:17px}
+  .kpi-ctrlbar{align-items:stretch}
+  .kpi-ctrlbar .kc-spacer{display:none}
+  .kpi-ctrl-item{flex:1 1 100%}
+  .kpi-ctrl-item .kpi-yearsel{flex:1}
+  .kpi-ctrlbar .kc-toggle{flex:1 1 auto;text-align:center}
+
+  /* графики друг под другом + выше для читаемости */
+  .chart-grid{grid-template-columns:1fr}
+  .sec-grid{grid-template-columns:1fr}
+  .chart-body canvas{max-height:320px}
+  .sec-body canvas{max-height:240px}
+  .sec-select{font-size:12px}
+  .sec-types{flex-wrap:wrap}
+
+  /* модальное окно — почти на весь экран */
+  .modal-overlay{padding:0;align-items:stretch}
+  .modal{max-width:100%;max-height:100%;border-radius:0;height:100%}
+  .modal-controls{flex-direction:column;align-items:stretch}
+  .modal-controls .ctrl-group select{width:100%}
+
+  /* выпадающие списки не вылезают за экран */
+  .cdrop-panel{max-width:calc(100vw - 28px)}
+  .cdrop-list{max-height:50vh}
+
+  /* поиск в таблице не растягивает строку */
+  .tbl-controls{flex-wrap:wrap}
+  .tbl-search{width:100%}
+}
+
+@media (max-width:560px){
+  .logo-text{display:none}            /* оставляем только иконку логотипа */
+  .btn-txt{display:none}              /* кнопки загрузки/экспорта — только иконки */
+  .badge-blue,.badge-purple{display:none}  /* меньше шума в шапке */
+  .kpi-row{grid-template-columns:repeat(2,1fr);gap:7px}
+  .kpi-card{padding:10px 11px}
+  .kpi-val{font-size:16px}
+  .chart-body canvas{max-height:280px}
+  .ctrl-group{flex:1 1 100%}          /* по одному элементу управления в ряд */
+}
+
+@media (max-width:380px){
+  .kpi-row{grid-template-columns:1fr}  /* совсем узкие экраны — KPI в один столбец */
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <button class="menu-btn" id="menuBtn" onclick="toggleSidebar()" title="Меню показателей" aria-label="Меню">☰</button>
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    <span class="logo-text">FinBoard Pro</span>
+  </div>
+  <div class="top-right">
+    <span class="badge badge-green"><span class="dot"></span>Live</span>
+    <span class="badge badge-blue" id="rowsBadge">Строк: 0</span>
+    <span class="badge badge-purple" id="metBadge">Метрик: 0</span>
+    <label class="btn btn-upload" style="cursor:pointer">
+      <span class="btn-ico">📂</span><span class="btn-txt"> Загрузить Excel/CSV</span>
+      <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" onchange="handleUpload(event)" style="display:none">
+    </label>
+    <button class="btn btn-csv" onclick="exportCSV()"><span class="btn-ico">⬇</span><span class="btn-txt"> CSV</span></button>
+    <button class="btn btn-fs" onclick="document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()" title="Полный экран">⛶</button>
+  </div>
+</div>
+
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar(false)"></div>
+
+<div class="body">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-top">
+      <div class="sidebar-label">Группы показателей</div>
+      <div class="group-btns" id="groupBtns"></div>
+    </div>
+    <div class="sidebar-scroll" id="sidebarList"></div>
+    <div class="sidebar-bottom">
+      <div class="sidebar-active-lbl">Активный показатель</div>
+      <div class="sidebar-active-val" id="activeMetricLbl">—</div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <!-- CONTROLS -->
+    <div class="controls">
+      <div class="ctrl-group">
+        <div class="ctrl-lbl">Период / год</div>
+        <div class="range-wrap" id="rangeBtns">
+          <button class="rbtn active" onclick="setRange('all',this)">Все года</button>
+        </div>
+      </div>
+      <div class="ctrl-sep"></div>
+      <div class="ctrl-group">
+        <div class="ctrl-lbl"><span class="cdot" style="background:#3b82f6;box-shadow:0 0 7px #3b82f680"></span>Компания 1</div>
+        <select id="comp1" onchange="refreshAll()"></select>
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-lbl"><span class="cdot" style="background:#a855f7;box-shadow:0 0 7px #a855f780"></span>Компания 2</div>
+        <select id="comp2" onchange="refreshAll()"></select>
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-lbl"><span class="cdot" style="background:#10b981;box-shadow:0 0 7px #10b98180"></span>Компания 3</div>
+        <select id="comp3" onchange="refreshAll()">
+          <option value="none">— Не выбрана —</option>
+        </select>
+      </div>
+      <div class="ctrl-sep"></div>
+      <div class="ctrl-group">
+        <div class="ctrl-lbl">Тип графика</div>
+        <div class="ctype-wrap" id="chartTypeBtns">
+          <button class="ctbtn active" data-t="line" onclick="setChartType('line',this)" title="Линейный">📈</button>
+          <button class="ctbtn" data-t="area" onclick="setChartType('area',this)" title="С областью">🌊</button>
+          <button class="ctbtn" data-t="bar" onclick="setChartType('bar',this)" title="Столбчатый">📊</button>
+          <button class="ctbtn" data-t="stacked" onclick="setChartType('stacked',this)" title="Накопительный">🧱</button>
+          <button class="ctbtn" data-t="hbar" onclick="setChartType('hbar',this)" title="Горизонтальный">📋</button>
+          <button class="ctbtn" data-t="radar" onclick="setChartType('radar',this)" title="Радар">🕸️</button>
+          <button class="ctbtn" data-t="polarArea" onclick="setChartType('polarArea',this)" title="Полярный">🎯</button>
+          <button class="ctbtn" data-t="doughnut" onclick="setChartType('doughnut',this)" title="Кольцевой">🍩</button>
+          <button class="ctbtn" data-t="pie" onclick="setChartType('pie',this)" title="Круговой">🥧</button>
+          <button class="ctbtn" data-t="scatter" onclick="setChartType('scatter',this)" title="Точечный">✨</button>
+        </div>
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-lbl">Цифры</div>
+        <button id="labelsBtn" class="toggle-btn toggle-on" onclick="toggleLabels()">ON</button>
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-lbl">%</div>
+        <button id="pctBtn" class="toggle-btn toggle-off" onclick="togglePct()">OFF</button>
+      </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div class="dash">
+      <!-- KPI -->
+      <div class="kpi-panel">
+        <div class="kpi-ctrlbar">
+          <div class="kc-title">📇 Ключевые показатели <span class="kc-sub" id="kpiSyncNote"></span></div>
+          <div class="kc-spacer"></div>
+          <div class="kpi-ctrl-item">
+            <span class="kc-lbl">Год данных</span>
+            <select id="kpiYearSel" class="kpi-yearsel" onchange="buildKPI()"></select>
+          </div>
+          <button id="kpiSyncBtn" class="kc-toggle kc-on" onclick="toggleKpiSync()" title="Показатели в карточках автоматически подбираются под выбранный показатель">🔗 Авто по показателю: ВКЛ</button>
+          <button class="kc-toggle kc-diff" onclick="openDiffModal()">Δ Разница с прошлым годом</button>
+        </div>
+        <div class="kpi-row" id="kpiRow"></div>
+      </div>
+
+      <!-- MAIN CHART + PIE -->
+      <div class="chart-grid">
+        <div class="chart-card">
+          <div class="chart-hdr">
+            <div>
+              <div class="chart-title" id="mainChartTitle">Основной график</div>
+              <div class="chart-sub">Выберите показатель в левой панели</div>
+            </div>
+            <select class="quick-sel" id="mainMetricSel" onchange="setActiveMetric(this.value)"></select>
+          </div>
+          <div class="chart-body" style="min-height:260px"><canvas id="mainCanvas"></canvas></div>
+          <div class="chart-legend" id="mainLegend"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-hdr">
+            <div>
+              <div class="chart-title">Структура за год</div>
+              <div class="chart-sub">Доля компаний, % и абс.</div>
+            </div>
+            <select class="quick-sel" id="pieYearSel" onchange="buildPie()" style="max-width:80px"></select>
+          </div>
+          <div class="chart-body" style="min-height:220px;display:flex;align-items:center;justify-content:center"><canvas id="pieCanvas"></canvas></div>
+          <div class="chart-legend" id="pieLegend"></div>
+        </div>
+      </div>
+
+      <!-- SEC CHARTS -->
+      <div class="sec-grid">
+        <div class="sec-card">
+          <div class="sec-hdr">
+            <select class="sec-select" id="secSel1" onchange="buildSec(1)"></select>
+            <div class="sec-types">
+              <button class="stbtn active" onclick="setSecType(1,'bar',this)" title="Столбчатый">📊</button>
+              <button class="stbtn" onclick="setSecType(1,'line',this)" title="Линейный">📈</button>
+              <button class="stbtn" onclick="setSecType(1,'area',this)" title="С областью">🌊</button>
+              <button class="stbtn" onclick="setSecType(1,'hbar',this)" title="Горизонтальный">📋</button>
+              <button class="stbtn" onclick="setSecType(1,'doughnut',this)" title="Кольцевой">🍩</button>
+              <button class="stbtn" onclick="setSecType(1,'polarArea',this)" title="Полярный">🎯</button>
+            </div>
+          </div>
+          <div class="sec-body"><canvas id="secCanvas1"></canvas></div>
+        </div>
+        <div class="sec-card">
+          <div class="sec-hdr">
+            <select class="sec-select" id="secSel2" onchange="buildSec(2)"></select>
+            <div class="sec-types">
+              <button class="stbtn active" onclick="setSecType(2,'bar',this)" title="Столбчатый">📊</button>
+              <button class="stbtn" onclick="setSecType(2,'line',this)" title="Линейный">📈</button>
+              <button class="stbtn" onclick="setSecType(2,'area',this)" title="С областью">🌊</button>
+              <button class="stbtn" onclick="setSecType(2,'hbar',this)" title="Горизонтальный">📋</button>
+              <button class="stbtn" onclick="setSecType(2,'doughnut',this)" title="Кольцевой">🍩</button>
+              <button class="stbtn" onclick="setSecType(2,'polarArea',this)" title="Полярный">🎯</button>
+            </div>
+          </div>
+          <div class="sec-body"><canvas id="secCanvas2"></canvas></div>
+        </div>
+        <div class="sec-card lead-card">
+          <div class="sec-hdr">
+            <div class="lead-title" id="leaderTitle">🏆 Лидеры</div>
+            <div class="lead-hdr-right">
+              <span class="lead-yr-lbl">Год</span>
+              <select class="quick-sel" id="leaderYearSel" onchange="buildLeader()" style="max-width:90px"></select>
+            </div>
+          </div>
+          <div class="sec-body lead-body"><div class="lead-wrap" id="leaderBoard"></div></div>
+        </div>
+      </div>
+
+      <!-- TABLE -->
+      <div class="tbl-card">
+        <div class="tbl-hdr">
+          <div class="tbl-title">📋 Таблица данных <span id="tblCount" style="font-size:10px;color:#4b6282;font-weight:400"></span></div>
+          <div class="tbl-controls">
+            <input class="tbl-search" id="tblSearch" placeholder="🔍 Поиск..." oninput="filterTable(this.value)">
+            <button class="btn btn-upload" style="font-size:11px" onclick="sortBy('Год')">↕ Год</button>
+            <button class="btn btn-csv" style="font-size:11px" onclick="highlightTop()">⭐ Топ</button>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table><thead id="tHead"></thead><tbody id="tBody"></tbody></table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DIFF MODAL -->
+<div class="modal-overlay" id="diffModal" onclick="if(event.target===this)closeDiffModal()">
+  <div class="modal">
+    <div class="modal-hdr">
+      <div>
+        <div class="mh-title">Δ Разница с прошлым годом</div>
+        <div class="mh-sub" id="diffSub">—</div>
+      </div>
+      <button class="modal-close" onclick="closeDiffModal()">✕</button>
+    </div>
+    <div class="modal-controls">
+      <div class="ctrl-group">
+        <div class="ctrl-lbl">Год сравнения</div>
+        <select id="diffYearSel" onchange="buildDiff()" style="background:#07101e;border:1px solid #1c2e45;color:#dde3ee;font-family:inherit;font-size:12px;padding:6px 9px;border-radius:7px;outline:none;min-width:130px"></select>
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-lbl">Группа показателей</div>
+        <select id="diffGroupSel" onchange="buildDiff()" style="background:#07101e;border:1px solid #1c2e45;color:#dde3ee;font-family:inherit;font-size:12px;padding:6px 9px;border-radius:7px;outline:none;min-width:180px"></select>
+      </div>
+    </div>
+    <div class="modal-body" id="diffBody"></div>
+  </div>
+</div>
+
+<div class="notif" id="notif">
+  <div class="notif-title" id="notifTitle"></div>
+  <div id="notifBody"></div>
+</div>
+
+<script>
+// ─── REGISTER PLUGIN ────────────────────────────────────────────────────────
+Chart.register(ChartDataLabels);
+Chart.defaults.color = '#4b6282';
+Chart.defaults.font.family = "'Segoe UI', Arial, sans-serif";
+
+// ─── DATA ────────────────────────────────────────────────────────────────────
+let dataset = [
+  {"Компания":"Лукойл","Год":2023,"Добыча газа, млрд м3":34.6,"Переработка нефти, млн т":70.1,"Добыча нефти, млн т":85,"Выручка":7928,"Операционные расходы":647,"Расходы на персонал":360,"Амортизация":577,"Операционная прибыль":1428,"EBITDA":2005,"Процентные расходы":24.7,"Чистая прибыль":790,"Операционный денежный поток":1824,"CAPEX":720,"Свободный денежный поток (FCF)":964,"Дивидендные выплаты, млрд руб":451.3,"Дивиденд на акцию, руб":694,"Активы":8600,"Чистые активы":6384,"Балансовая стоимость":null,"Долг":396,"Денежные средства":1180,"Чистый долг":null,"Цена акции (ао), руб":4071,"Число акций (ао), млн":692.9,"Free Float, %":null,"Капитализация, млрд руб":2820,"EV (Стоимость предприятия), млрд руб":2820,"FCF на акцию, руб":null,"Рентабельность EBITDA":25.3,"Чистая рентабельность":14.6,"Дивиденды / Прибыль":57,"Дивидендная доходность (ао)":17,"Доходность FCF":null,"ROE (Рентабельность капитала)":18.1,"ROA (Рентабельность активов)":13.4,"CAPEX / Выручка":9,"R&D / CAPEX":null,"P/E (Цена / Прибыль)":3.57,"P/S (Цена / Выручка)":0.59,"P/BV (Цена / Баланс, стоимость)":0.74,"P/FCF (Цена / Свободный ден, поток)":4.86,"EV/EBITDA":1.95,"Долг / EBITDA":-0.39,"EPS (Прибыль на акцию)":1140,"BV на акцию":null,"Численность персонала, чел":104323,"Производительность труда, млн руб/чел":null,"Расходы на персонал в год, тыс, руб":null},
+  {"Компания":"Лукойл","Год":2024,"Добыча газа, млрд м3":35.2,"Переработка нефти, млн т":60.7,"Добыча нефти, млн т":82.6,"Выручка":4421,"Операционные расходы":529.8,"Расходы на персонал":295.5,"Амортизация":593,"Операционная прибыль":1057,"EBITDA":1390,"Процентные расходы":21.6,"Чистая прибыль":1155,"Операционный денежный поток":1788,"CAPEX":780,"Свободный денежный поток (FCF)":979,"Дивидендные выплаты, млрд руб":635.7,"Дивиденд на акцию, руб":945,"Активы":9283,"Чистые активы":6826,"Балансовая стоимость":6307,"Долг":380,"Денежные средства":1526,"Чистый долг":-784,"Цена акции (ао), руб":6761,"Число акций (ао), млн":692.9,"Free Float, %":55,"Капитализация, млрд руб":4684,"EV (Стоимость предприятия), млрд руб":3900,"FCF на акцию, руб":1391,"Рентабельность EBITDA":31.4,"Чистая рентабельность":17.9,"Дивиденды / Прибыль":55,"Дивидендная доходность (ао)":14,"Доходность FCF":20.6,"ROE (Рентабельность капитала)":11.6,"ROA (Рентабельность активов)":8.5,"CAPEX / Выручка":18,"R&D / CAPEX":null,"P/E (Цена / Прибыль)":4.06,"P/S (Цена / Выручка)":1.13,"P/BV (Цена / Баланс, стоимость)":0.75,"P/FCF (Цена / Свободный ден, поток)":5.12,"EV/EBITDA":2.78,"Долг / EBITDA":-0.82,"EPS (Прибыль на акцию)":1667,"BV на акцию":9103,"Численность персонала, чел":104172,"Производительность труда, млн руб/чел":76.1,"Расходы на персонал в год, тыс, руб":3456},
+  {"Компания":"Лукойл","Год":2025,"Добыча газа, млрд м3":34.3,"Переработка нефти, млн т":54.3,"Добыча нефти, млн т":80.4,"Выручка":3768,"Операционные расходы":561.1,"Расходы на персонал":290.7,"Амортизация":522.7,"Операционная прибыль":526.6,"EBITDA":892.1,"Процентные расходы":48.5,"Чистая прибыль":92.5,"Операционный денежный поток":1415,"CAPEX":774.6,"Свободный денежный поток (FCF)":584.9,"Дивидендные выплаты, млрд руб":722.8,"Дивиденд на акцию, руб":1055,"Активы":5474,"Чистые активы":3358,"Балансовая стоимость":6731,"Долг":318,"Денежные средства":596.6,"Чистый долг":-1146,"Цена акции (ао), руб":7241,"Число акций (ао), млн":692.9,"Free Float, %":55,"Капитализация, млрд руб":5017,"EV (Стоимость предприятия), млрд руб":3871,"FCF на акцию, руб":1413,"Рентабельность EBITDA":23.7,"Чистая рентабельность":2.5,"Дивиденды / Прибыль":91,"Дивидендная доходность (ао)":14.6,"Доходность FCF":19.5,"ROE (Рентабельность капитала)":2.8,"ROA (Рентабельность активов)":1.7,"CAPEX / Выручка":21,"R&D / CAPEX":null,"P/E (Цена / Прибыль)":6.33,"P/S (Цена / Выручка)":1.08,"P/BV (Цена / Баланс, стоимость)":1.25,"P/FCF (Цена / Свободный ден, поток)":6.97,"EV/EBITDA":4.25,"Долг / EBITDA":-0.31,"EPS (Прибыль на акцию)":133.5,"BV на акцию":9715,"Численность персонала, чел":104736,"Производительность труда, млн руб/чел":42.2,"Расходы на персонал в год, тыс, руб":2821},
+  {"Компания":"Газпром","Год":2023,"Добыча газа, млрд м3":412.9,"Переработка нефти, млн т":57.5,"Добыча нефти, млн т":67.9,"Выручка":11674,"Операционные расходы":9307,"Расходы на персонал":953.7,"Амортизация":862,"Операционная прибыль":1935,"EBITDA":3638,"Процентные расходы":253.1,"Чистая прибыль":1226,"Операционный денежный поток":2193,"CAPEX":2192,"Свободный денежный поток (FCF)":1.1,"Дивидендные выплаты, млрд руб":1208,"Дивиденд на акцию, руб":51.03,"Активы":26129,"Чистые активы":15750,"Балансовая стоимость":15619,"Долг":5066,"Денежные средства":1158,"Чистый долг":3908,"Цена акции (ао), руб":162.8,"Число акций (ао), млн":23673,"Free Float, %":null,"Капитализация, млрд руб":3853,"EV (Стоимость предприятия), млрд руб":7761,"FCF на акцию, руб":0.05,"Рентабельность EBITDA":31.2,"Чистая рентабельность":10.5,"Дивиденды / Прибыль":99,"Дивидендная доходность (ао)":31.4,"Доходность FCF":null,"ROE (Рентабельность капитала)":7.8,"ROA (Рентабельность активов)":4.7,"CAPEX / Выручка":19,"R&D / CAPEX":null,"P/E (Цена / Прибыль)":3.14,"P/S (Цена / Выручка)":0.33,"P/BV (Цена / Баланс, стоимость)":0.25,"P/FCF (Цена / Свободный ден, поток)":null,"EV/EBITDA":2.13,"Долг / EBITDA":1.07,"EPS (Прибыль на акцию)":51.8,"BV на акцию":659.8,"Численность персонала, чел":492200,"Производительность труда, млн руб/чел":23.7,"Расходы на персонал в год, тыс, руб":1938},
+  {"Компания":"Газпром","Год":2024,"Добыча газа, млрд м3":359,"Переработка нефти, млн т":56.8,"Добыча нефти, млн т":72.4,"Выручка":8542,"Операционные расходы":8584,"Расходы на персонал":1097,"Амортизация":982,"Операционная прибыль":-364,"EBITDA":1765,"Процентные расходы":178,"Чистая прибыль":724,"Операционный денежный поток":2296,"CAPEX":2727,"Свободный денежный поток (FCF)":-213,"Дивидендные выплаты, млрд руб":0,"Дивиденд на акцию, руб":0,"Активы":28714,"Чистые активы":15650,"Балансовая стоимость":15503,"Долг":6657,"Денежные средства":1602,"Чистый долг":5055,"Цена акции (ао), руб":159.8,"Число акций (ао), млн":23673,"Free Float, %":null,"Капитализация, млрд руб":3783,"EV (Стоимость предприятия), млрд руб":8838,"FCF на акцию, руб":-9,"Рентабельность EBITDA":20.7,"Чистая рентабельность":8.5,"Дивиденды / Прибыль":0,"Дивидендная доходность (ао)":0,"Доходность FCF":-5.6,"ROE (Рентабельность капитала)":4.6,"ROA (Рентабельность активов)":2.5,"CAPEX / Выручка":32,"R&D / CAPEX":null,"P/E (Цена / Прибыль)":5.23,"P/S (Цена / Выручка)":0.44,"P/BV (Цена / Баланс, стоимость)":0.24,"P/FCF (Цена / Свободный ден, поток)":-17.8,"EV/EBITDA":5.01,"Долг / EBITDA":2.86,"EPS (Прибыль на акцию)":30.6,"BV на акцию":654.9,"Численность персонала, чел":498100,"Производительность труда, млн руб/чел":17.1,"Расходы на персонал в год, тыс, руб":2202},
+  {"Компания":"Газпром","Год":2025,"Добыча газа, млрд м3":420.1,"Переработка нефти, млн т":58.3,"Добыча нефти, млн т":76,"Выручка":10715,"Операционные расходы":9052,"Расходы на персонал":1192,"Амортизация":1378,"Операционная прибыль":1456,"EBITDA":3108,"Процентные расходы":269.4,"Чистая прибыль":1433,"Операционный денежный поток":2496,"CAPEX":2872,"Свободный денежный поток (FCF)":-701,"Дивидендные выплаты, млрд руб":0,"Дивиденд на акцию, руб":0,"Активы":30698,"Чистые активы":16711,"Балансовая стоимость":16573,"Долг":6715,"Денежные средства":992,"Чистый долг":5723,"Цена акции (ао), руб":132.4,"Число акций (ао), млн":23674,"Free Float, %":47,"Капитализация, млрд руб":3135,"EV (Стоимость предприятия), млрд руб":8858,"FCF на акцию, руб":-29.6,"Рентабельность EBITDA":29,"Чистая рентабельность":13.4,"Дивиденды / Прибыль":0,"Дивидендная доходность (ао)":0,"Доходность FCF":-22.4,"ROE (Рентабельность капитала)":8.6,"ROA (Рентабельность активов)":4.7,"CAPEX / Выручка":27,"R&D / CAPEX":null,"P/E (Цена / Прибыль)":2.19,"P/S (Цена / Выручка)":0.29,"P/BV (Цена / Баланс, стоимость)":0.19,"P/FCF (Цена / Свободный ден, поток)":-4.47,"EV/EBITDA":2.85,"Долг / EBITDA":1.84,"EPS (Прибыль на акцию)":60.5,"BV на акцию":700.1,"Численность персонала, чел":501000,"Производительность труда, млн руб/чел":21.4,"Расходы на персонал в год, тыс, руб":2379},
+  {"Компания":"Новатэк","Год":2023,"Добыча газа, млрд м3":82.1,"Переработка нефти, млн т":null,"Добыча нефти, млн т":11.9,"Выручка":1372,"Операционные расходы":1056,"Расходы на персонал":62.9,"Амортизация":75.3,"Операционная прибыль":367.1,"EBITDA":889.8,"Процентные расходы":2.43,"Чистая прибыль":463,"Операционный денежный поток":433.3,"CAPEX":223.8,"Свободный денежный поток (FCF)":209.5,"Дивидендные выплаты, млрд руб":320.5,"Дивиденд на акцию, руб":105.58,"Активы":3219,"Чистые активы":2594,"Балансовая стоимость":null,"Долг":166.9,"Денежные средства":157.7,"Чистый долг":null,"Цена акции (ао), руб":1073,"Число акций (ао), млн":3036,"Free Float, %":null,"Капитализация, млрд руб":3258,"EV (Стоимость предприятия), млрд руб":3258,"FCF на акцию, руб":null,"Рентабельность EBITDA":64.9,"Чистая рентабельность":33.8,"Дивиденды / Прибыль":52,"Дивидендная доходность (ао)":9.8,"Доходность FCF":null,"ROE (Рентабельность капитала)":17.9,"ROA (Рентабельность активов)":14.4,"CAPEX / Выручка":16,"R&D / CAPEX":null,"P/E (Цена / Прибыль)":9.63,"P/S (Цена / Выручка)":3.25,"P/BV (Цена / Баланс, стоимость)":1.72,"P/FCF (Цена / Свободный ден, поток)":21.3,"EV/EBITDA":5.02,"Долг / EBITDA":0.01,"EPS (Прибыль на акцию)":152.5,"BV на акцию":854.2,"Численность персонала, чел":19570,"Производительность труда, млн руб/чел":null,"Расходы на персонал в год, тыс, руб":null},
+  {"Компания":"Новатэк","Год":2024,"Добыча газа, млрд м3":82.4,"Переработка нефти, млн т":null,"Добыча нефти, млн т":12.4,"Выручка":1546,"Операционные расходы":1176,"Расходы на персонал":67.3,"Амортизация":91.4,"Операционная прибыль":324.8,"EBITDA":1008,"Процентные расходы":null,"Чистая прибыль":493.5,"Операционный денежный поток":357.1,"CAPEX":193,"Свободный денежный поток (FCF)":164.1,"Дивидендные выплаты, млрд руб":238.6,"Дивиденд на акцию, руб":78.59,"Активы":3740,"Чистые активы":2837,"Балансовая стоимость":2594,"Долг":320,"Денежные средства":178.4,"Чистый долг":141.6,"Цена акции (ао), руб":1469,"Число акций (ао), млн":3036,"Free Float, %":21,"Капитализация, млрд руб":4460,"EV (Стоимость предприятия), млрд руб":4470,"FCF на акцию, руб":69,"Рентабельность EBITDA":65.2,"Чистая рентабельность":31.9,"Дивиденды / Прибыль":51,"Дивидендная доходность (ао)":5.3,"Доходность FCF":4.7,"ROE (Рентабельность капитала)":17.4,"ROA (Рентабельность активов)":13.2,"CAPEX / Выручка":12,"R&D / CAPEX":null,"P/E (Цена / Прибыль)":6.08,"P/S (Цена / Выручка)":1.94,"P/BV (Цена / Баланс, стоимость)":1.06,"P/FCF (Цена / Свободный ден, поток)":18.3,"EV/EBITDA":3.12,"Долг / EBITDA":0.14,"EPS (Прибыль на акцию)":162.5,"BV на акцию":934.4,"Численность персонала, чел":20905,"Производительность труда, млн руб/чел":65.6,"Расходы на персонал в год, тыс, руб":3008},
+  {"Компания":"Новатэк","Год":2025,"Добыча газа, млрд м3":84.1,"Переработка нефти, млн т":null,"Добыча нефти, млн т":13.8,"Выручка":1446,"Операционные расходы":1132,"Расходы на персонал":82.3,"Амортизация":107.2,"Операционная прибыль":281,"EBITDA":859.3,"Процентные расходы":null,"Чистая прибыль":183,"Операционный денежный поток":503.3,"CAPEX":150.1,"Свободный денежный поток (FCF)":353.2,"Дивидендные выплаты, млрд руб":249.4,"Дивиденд на акцию, руб":82.15,"Активы":3589,"Чистые активы":2829,"Балансовая стоимость":2837,"Долг":298.7,"Денежные средства":337.9,"Чистый долг":-39.2,"Цена акции (ао), руб":988,"Число акций (ао), млн":3036,"Free Float, %":21,"Капитализация, млрд руб":3000,"EV (Стоимость предприятия), млрд руб":3141,"FCF на акцию, руб":54,"Рентабельность EBITDA":59.4,"Чистая рентабельность":12.7,"Дивиденды / Прибыль":137,"Дивидендная доходность (ао)":8.3,"Доходность FCF":5.5,"ROE (Рентабельность капитала)":6.5,"ROA (Рентабельность активов)":5.1,"CAPEX / Выручка":10,"R&D / CAPEX":null,"P/E (Цена / Прибыль)":19.7,"P/S (Цена / Выручка)":2.49,"P/BV (Цена / Баланс, стоимость)":1.28,"P/FCF (Цена / Свободный ден, поток)":10.2,"EV/EBITDA":4.15,"Долг / EBITDA":-0.05,"EPS (Прибыль на акцию)":60.3,"BV на акцию":931.7,"Численность персонала, чел":22036,"Производительность труда, млн руб/чел":70.2,"Расходы на персонал в год, тыс, руб":3055}
+];
+
+// ─── METRIC GROUPS ────────────────────────────────────────────────────────────
+const GROUPS = [
+  {id:'prod',label:'⛽ Добыча',metrics:['Добыча газа, млрд м3','Добыча нефти, млн т','Переработка нефти, млн т']},
+  {id:'pl',label:'📋 P&L',metrics:['Выручка','Операционные расходы','Расходы на персонал','Амортизация','Операционная прибыль','EBITDA','Процентные расходы','Чистая прибыль']},
+  {id:'cf',label:'💸 Денежный поток',metrics:['Операционный денежный поток','CAPEX','Свободный денежный поток (FCF)','Дивидендные выплаты, млрд руб','Дивиденд на акцию, руб']},
+  {id:'bal',label:'🏦 Баланс',metrics:['Активы','Чистые активы','Балансовая стоимость','Долг','Денежные средства','Чистый долг']},
+  {id:'mkt',label:'📈 Рынок',metrics:['Цена акции (ао), руб','Число акций (ао), млн','Free Float, %','Капитализация, млрд руб','EV (Стоимость предприятия), млрд руб','FCF на акцию, руб']},
+  {id:'mrg',label:'📊 Маржа / Доходность',metrics:['Рентабельность EBITDA','Чистая рентабельность','Дивиденды / Прибыль','Дивидендная доходность (ао)','Доходность FCF']},
+  {id:'eff',label:'⚙️ Эффективность',metrics:['ROE (Рентабельность капитала)','ROA (Рентабельность активов)','CAPEX / Выручка','R&D / CAPEX']},
+  {id:'mul',label:'🔢 Мультипликаторы',metrics:['P/E (Цена / Прибыль)','P/S (Цена / Выручка)','P/BV (Цена / Баланс, стоимость)','P/FCF (Цена / Свободный ден, поток)','EV/EBITDA','Долг / EBITDA','EPS (Прибыль на акцию)','BV на акцию']},
+  {id:'per',label:'👥 Персонал',metrics:['Численность персонала, чел','Производительность труда, млн руб/чел','Расходы на персонал в год, тыс, руб']}
+];
+
+// ─── СВЯЗАННЫЕ ПОКАЗАТЕЛИ ──────────────────────────────────────────────────────
+// При выборе показателя карточки KPI авто-подбираются по экономической связи.
+// (логика связей основана на отраслевом анализе нефтегазовых компаний)
+const RELATED = {
+  // ── Добыча и переработка ──
+  'Переработка нефти, млн т':['Переработка нефти, млн т','Выручка','Операционные расходы','Добыча нефти, млн т','EBITDA','Рентабельность EBITDA'],
+  'Добыча нефти, млн т':['Добыча нефти, млн т','Переработка нефти, млн т','Выручка','EBITDA','CAPEX','Операционная прибыль'],
+  'Добыча газа, млрд м3':['Добыча газа, млрд м3','Выручка','EBITDA','CAPEX','Операционная прибыль','Чистая прибыль'],
+  // ── P&L ──
+  'Выручка':['Выручка','Операционные расходы','EBITDA','Операционная прибыль','Чистая прибыль','Рентабельность EBITDA'],
+  'Операционные расходы':['Операционные расходы','Выручка','Расходы на персонал','Операционная прибыль','EBITDA','Рентабельность EBITDA'],
+  'Расходы на персонал':['Расходы на персонал','Численность персонала, чел','Операционные расходы','Производительность труда, млн руб/чел','Выручка','Расходы на персонал в год, тыс, руб'],
+  'Амортизация':['Амортизация','EBITDA','Операционная прибыль','CAPEX','Активы','Чистая прибыль'],
+  'Операционная прибыль':['Операционная прибыль','Выручка','EBITDA','Чистая прибыль','Рентабельность EBITDA','Чистая рентабельность'],
+  'EBITDA':['EBITDA','Выручка','Рентабельность EBITDA','EV/EBITDA','Долг / EBITDA','Операционная прибыль'],
+  'Процентные расходы':['Процентные расходы','Долг','Чистый долг','Долг / EBITDA','Чистая прибыль','EBITDA'],
+  'Чистая прибыль':['Чистая прибыль','Выручка','Чистая рентабельность','EPS (Прибыль на акцию)','ROE (Рентабельность капитала)','Дивиденд на акцию, руб'],
+  // ── Денежный поток ──
+  'Операционный денежный поток':['Операционный денежный поток','CAPEX','Свободный денежный поток (FCF)','EBITDA','Чистая прибыль','Дивидендные выплаты, млрд руб'],
+  'CAPEX':['CAPEX','Операционный денежный поток','Свободный денежный поток (FCF)','CAPEX / Выручка','Выручка','Амортизация'],
+  'Свободный денежный поток (FCF)':['Свободный денежный поток (FCF)','Операционный денежный поток','CAPEX','FCF на акцию, руб','Доходность FCF','Дивидендные выплаты, млрд руб'],
+  'Дивидендные выплаты, млрд руб':['Дивидендные выплаты, млрд руб','Дивиденд на акцию, руб','Дивиденды / Прибыль','Дивидендная доходность (ао)','Чистая прибыль','Свободный денежный поток (FCF)'],
+  'Дивиденд на акцию, руб':['Дивиденд на акцию, руб','Дивидендная доходность (ао)','Дивиденды / Прибыль','EPS (Прибыль на акцию)','Чистая прибыль','Цена акции (ао), руб'],
+  // ── Баланс ──
+  'Активы':['Активы','Чистые активы','Долг','ROA (Рентабельность активов)','Балансовая стоимость','Капитализация, млрд руб'],
+  'Чистые активы':['Чистые активы','Активы','ROE (Рентабельность капитала)','BV на акцию','Балансовая стоимость','P/BV (Цена / Баланс, стоимость)'],
+  'Балансовая стоимость':['Балансовая стоимость','Чистые активы','BV на акцию','P/BV (Цена / Баланс, стоимость)','Активы','Капитализация, млрд руб'],
+  'Долг':['Долг','Чистый долг','Долг / EBITDA','Денежные средства','Процентные расходы','EBITDA'],
+  'Денежные средства':['Денежные средства','Чистый долг','Долг','Операционный денежный поток','Свободный денежный поток (FCF)','EBITDA'],
+  'Чистый долг':['Чистый долг','Долг','Денежные средства','Долг / EBITDA','EBITDA','EV (Стоимость предприятия), млрд руб'],
+  // ── Рынок ──
+  'Цена акции (ао), руб':['Цена акции (ао), руб','Капитализация, млрд руб','EPS (Прибыль на акцию)','P/E (Цена / Прибыль)','Дивиденд на акцию, руб','Дивидендная доходность (ао)'],
+  'Число акций (ао), млн':['Число акций (ао), млн','Капитализация, млрд руб','EPS (Прибыль на акцию)','Цена акции (ао), руб','Дивиденд на акцию, руб','Free Float, %'],
+  'Free Float, %':['Free Float, %','Капитализация, млрд руб','Цена акции (ао), руб','Число акций (ао), млн','P/E (Цена / Прибыль)','Дивидендная доходность (ао)'],
+  'Капитализация, млрд руб':['Капитализация, млрд руб','EV (Стоимость предприятия), млрд руб','Цена акции (ао), руб','P/E (Цена / Прибыль)','P/S (Цена / Выручка)','Чистая прибыль'],
+  'EV (Стоимость предприятия), млрд руб':['EV (Стоимость предприятия), млрд руб','Капитализация, млрд руб','Чистый долг','EV/EBITDA','EBITDA','Долг'],
+  'FCF на акцию, руб':['FCF на акцию, руб','Свободный денежный поток (FCF)','Доходность FCF','P/FCF (Цена / Свободный ден, поток)','Цена акции (ао), руб','EPS (Прибыль на акцию)'],
+  // ── Маржа / Доходность ──
+  'Рентабельность EBITDA':['Рентабельность EBITDA','EBITDA','Выручка','Чистая рентабельность','Операционная прибыль','ROE (Рентабельность капитала)'],
+  'Чистая рентабельность':['Чистая рентабельность','Чистая прибыль','Выручка','Рентабельность EBITDA','ROE (Рентабельность капитала)','ROA (Рентабельность активов)'],
+  'Дивиденды / Прибыль':['Дивиденды / Прибыль','Дивидендные выплаты, млрд руб','Чистая прибыль','Дивиденд на акцию, руб','Дивидендная доходность (ао)','Свободный денежный поток (FCF)'],
+  'Дивидендная доходность (ао)':['Дивидендная доходность (ао)','Дивиденд на акцию, руб','Цена акции (ао), руб','Дивиденды / Прибыль','Дивидендные выплаты, млрд руб','Доходность FCF'],
+  'Доходность FCF':['Доходность FCF','Свободный денежный поток (FCF)','FCF на акцию, руб','Капитализация, млрд руб','Дивидендная доходность (ао)','P/FCF (Цена / Свободный ден, поток)'],
+  // ── Эффективность ──
+  'ROE (Рентабельность капитала)':['ROE (Рентабельность капитала)','Чистая прибыль','Чистые активы','ROA (Рентабельность активов)','Чистая рентабельность','P/BV (Цена / Баланс, стоимость)'],
+  'ROA (Рентабельность активов)':['ROA (Рентабельность активов)','Чистая прибыль','Активы','ROE (Рентабельность капитала)','Чистая рентабельность','EBITDA'],
+  'CAPEX / Выручка':['CAPEX / Выручка','CAPEX','Выручка','Свободный денежный поток (FCF)','Операционный денежный поток','Амортизация'],
+  // ── Мультипликаторы ──
+  'P/E (Цена / Прибыль)':['P/E (Цена / Прибыль)','EPS (Прибыль на акцию)','Цена акции (ао), руб','Чистая прибыль','Капитализация, млрд руб','P/S (Цена / Выручка)'],
+  'P/S (Цена / Выручка)':['P/S (Цена / Выручка)','Выручка','Капитализация, млрд руб','P/E (Цена / Прибыль)','Чистая рентабельность','EV/EBITDA'],
+  'P/BV (Цена / Баланс, стоимость)':['P/BV (Цена / Баланс, стоимость)','Балансовая стоимость','BV на акцию','ROE (Рентабельность капитала)','Чистые активы','Цена акции (ао), руб'],
+  'P/FCF (Цена / Свободный ден, поток)':['P/FCF (Цена / Свободный ден, поток)','Свободный денежный поток (FCF)','FCF на акцию, руб','Доходность FCF','Капитализация, млрд руб','P/E (Цена / Прибыль)'],
+  'EV/EBITDA':['EV/EBITDA','EV (Стоимость предприятия), млрд руб','EBITDA','Капитализация, млрд руб','Долг / EBITDA','Чистый долг'],
+  'Долг / EBITDA':['Долг / EBITDA','Долг','Чистый долг','EBITDA','Процентные расходы','EV/EBITDA'],
+  'EPS (Прибыль на акцию)':['EPS (Прибыль на акцию)','Чистая прибыль','Число акций (ао), млн','P/E (Цена / Прибыль)','Цена акции (ао), руб','Дивиденд на акцию, руб'],
+  'BV на акцию':['BV на акцию','Балансовая стоимость','Чистые активы','P/BV (Цена / Баланс, стоимость)','Число акций (ао), млн','Цена акции (ао), руб'],
+  // ── Персонал ──
+  'Численность персонала, чел':['Численность персонала, чел','Расходы на персонал','Производительность труда, млн руб/чел','Расходы на персонал в год, тыс, руб','Выручка','Операционные расходы'],
+  'Производительность труда, млн руб/чел':['Производительность труда, млн руб/чел','Выручка','Численность персонала, чел','Расходы на персонал','EBITDA','Чистая прибыль'],
+  'Расходы на персонал в год, тыс, руб':['Расходы на персонал в год, тыс, руб','Расходы на персонал','Численность персонала, чел','Производительность труда, млн руб/чел','Операционные расходы','Выручка']
+};
+// набор связанных показателей под активный показатель (с учётом доступных колонок)
+function relatedMetrics(metric){
+  var base=RELATED[metric];
+  if(!base){ // запасной вариант — показатели из той же группы
+    var g=GROUPS.find(function(gr){return gr.metrics.indexOf(metric)>=0;});
+    base=g?[metric].concat(g.metrics.filter(function(m){return m!==metric;})):[metric];
+  }
+  var avail=base.filter(function(m){return cols.indexOf(m)>=0;});
+  // добиваем до 6 наиболее важными показателями
+  var fillers=['Выручка','EBITDA','Чистая прибыль','ROE (Рентабельность капитала)','EV/EBITDA','Дивиденд на акцию, руб','Активы','CAPEX'];
+  fillers.forEach(function(m){if(avail.length<6&&cols.indexOf(m)>=0&&avail.indexOf(m)<0)avail.push(m);});
+  return avail.slice(0,6);
+}
+
+// ─── COLORS ───────────────────────────────────────────────────────────────────
+const C = [
+  {line:'#3b82f6',fill:'rgba(59,130,246,0.18)',solid:'rgba(59,130,246,0.7)'},
+  {line:'#a855f7',fill:'rgba(168,85,247,0.18)',solid:'rgba(168,85,247,0.7)'},
+  {line:'#10b981',fill:'rgba(16,185,129,0.18)',solid:'rgba(16,185,129,0.7)'}
+];
+const PIE_C=['#3b82f6','#a855f7','#10b981','#f59e0b','#f43f5e','#06b6d4'];
+const KPI_COLORS=['#3b82f6','#a855f7','#10b981','#f59e0b','#f43f5e','#06b6d4'];
+
+// ─── STATE ─────────────────────────────────────────────────────────────────────
+let cols=[], activeMetric='Выручка', chartType='line';
+let showLabels=true, showPct=false, yearRange='all', activeGroup='all';
+let mainChart=null, pieChart=null, secCharts=[null,null,null];
+let secTypes=['bar','bar','bar'];
+let tableRows=[], sortKey='Год', sortAsc=false;
+// KPI (3-й экран)
+let kpiAutoSync=true;
+let kpiMetrics=['Выручка','EBITDA','Чистая прибыль','ROE (Рентабельность капитала)','EV/EBITDA','Дивиденд на акцию, руб'];
+let kpiYear=null;
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', function(){
+  init();
+});
+
+function init(){
+  // collect all metric keys
+  var keys=new Set();
+  dataset.forEach(function(r){Object.keys(r).forEach(function(k){keys.add(k);});});
+  cols=Array.from(keys).filter(function(k){
+    var l=k.toLowerCase();
+    return l!=='компания'&&l!=='год'&&k.trim()!=='';
+  });
+
+  document.getElementById('rowsBadge').textContent='Строк: '+dataset.length;
+  document.getElementById('metBadge').textContent='Метрик: '+cols.length;
+
+  var companies=[...new Set(dataset.map(function(d){return d['Компания'];}))].filter(Boolean).sort();
+
+  function fillComp(id,defIdx,withNone){
+    var el=document.getElementById(id);
+    var prev=el.value;
+    el.innerHTML=withNone?'<option value="none">— Не выбрана —</option>':'';
+    companies.forEach(function(c){el.innerHTML+='<option value="'+c+'">'+c+'</option>';});
+    if(prev&&companies.includes(prev))el.value=prev;
+    else if(!withNone&&companies.length>defIdx)el.selectedIndex=defIdx;
+  }
+  fillComp('comp1',0,false);
+  fillComp('comp2',Math.min(1,companies.length-1),false);
+  fillComp('comp3',0,true);
+
+  // metric selects — строим сгруппированные опции (как в боковой панели)
+  var metSels=['mainMetricSel','secSel1','secSel2'];
+  var metDefs=['Выручка','EBITDA','Чистая прибыль'];
+  metSels.forEach(function(id,i){
+    var el=document.getElementById(id);
+    if(!el)return;
+    var prev=el.value;
+    el.innerHTML=groupedOptionsHTML();
+    if(prev&&cols.includes(prev))el.value=prev;
+    else if(metDefs[i]&&cols.includes(metDefs[i]))el.value=metDefs[i];
+  });
+
+  // years
+  var years=[...new Set(dataset.map(function(d){return d['Год'];}))].sort(function(a,b){return b-a;});
+  var pyEl=document.getElementById('pieYearSel');
+  pyEl.innerHTML=years.map(function(y){return '<option value="'+y+'">'+y+'</option>';}).join('');
+
+  // год для панели лидеров (по умолчанию — последний)
+  var lyEl=document.getElementById('leaderYearSel');
+  if(lyEl){
+    var prevLy=lyEl.value;
+    lyEl.innerHTML=years.map(function(y){return '<option value="'+y+'">'+y+'</option>';}).join('');
+    if(prevLy&&years.indexOf(parseInt(prevLy))>=0)lyEl.value=prevLy;
+    else lyEl.value=years[0];
+  }
+
+  // KPI year select
+  var kyEl=document.getElementById('kpiYearSel');
+  if(kyEl){
+    var prevKy=kyEl.value;
+    kyEl.innerHTML=years.map(function(y){return '<option value="'+y+'">'+y+' год</option>';}).join('');
+    if(prevKy&&years.indexOf(parseInt(prevKy))>=0)kyEl.value=prevKy;
+    else kyEl.value=years[0];
+    kpiYear=parseInt(kyEl.value);
+  }
+
+  // период / год — кнопки по годам + «Все года»
+  var rb=document.getElementById('rangeBtns');
+  if(rb){
+    rb.innerHTML='<button class="rbtn'+(yearRange==='all'?' active':'')+'" onclick="setRange(\'all\',this)">Все года</button>'+
+      years.slice().sort(function(a,b){return a-b;}).map(function(y){
+        return '<button class="rbtn'+(yearRange===y?' active':'')+'" onclick="setRange('+y+',this)">'+y+'</button>';
+      }).join('');
+  }
+
+  activeMetric=document.getElementById('mainMetricSel').value||cols[0];
+  document.getElementById('activeMetricLbl').textContent=activeMetric;
+  document.getElementById('mainChartTitle').textContent=activeMetric;
+
+  // KPI метрики — синхронизируем под активный показатель
+  if(kpiAutoSync)kpiMetrics=relatedMetrics(activeMetric);
+
+  buildSidebar();
+  refreshAll();
+  updateKpiSyncBtn();
+
+  // превращаем нативные <select> в кастомные дропдауны в едином стиле
+  enhanceAllSelects();
+}
+
+// сгруппированные <option> по GROUPS (+ «Прочее» для остальных)
+function groupedOptionsHTML(){
+  var used={}, html='';
+  GROUPS.forEach(function(g){
+    var avail=g.metrics.filter(function(m){return cols.indexOf(m)>=0;});
+    if(!avail.length)return;
+    html+='<optgroup label="'+g.label+'">';
+    avail.forEach(function(m){used[m]=1;html+='<option value="'+m+'">'+m+'</option>';});
+    html+='</optgroup>';
+  });
+  var rest=cols.filter(function(m){return !used[m];});
+  if(rest.length){
+    html+='<optgroup label="📦 Прочее">';
+    rest.forEach(function(m){html+='<option value="'+m+'">'+m+'</option>';});
+    html+='</optgroup>';
+  }
+  return html;
+}
+
+// ─── КАСТОМНЫЙ ДРОПДАУН (единый тёмный стиль выбора параметра) ────────────────
+function enhanceAllSelects(){
+  ['mainMetricSel','secSel1','secSel2','pieYearSel','kpiYearSel','leaderYearSel'].forEach(function(id){
+    var el=document.getElementById(id);
+    if(el)enhanceSelect(el);
+  });
+}
+
+function enhanceSelect(sel){
+  // не дублируем
+  if(sel.__cdrop){ sel.__cdrop.refresh(); return; }
+  sel.style.display='none';
+  var wrap=document.createElement('div');
+  wrap.className='cdrop';
+  if(sel.classList.contains('quick-sel'))wrap.style.maxWidth=(sel.id==='pieYearSel'||sel.id==='leaderYearSel')?'120px':'230px';
+  if(sel.classList.contains('sec-select'))wrap.style.flex='1';
+  if(sel.classList.contains('kpi-yearsel'))wrap.style.minWidth='130px';
+
+  var trigger=document.createElement('button');
+  trigger.type='button';
+  trigger.className='cdrop-trigger';
+  trigger.innerHTML='<span class="cdrop-val"></span><span class="cdrop-arrow">▼</span>';
+
+  var panel=document.createElement('div');
+  panel.className='cdrop-panel';
+
+  var optCount=sel.querySelectorAll('option').length;
+  var searchWrap=null,searchInp=null;
+  if(optCount>8){
+    searchWrap=document.createElement('div');
+    searchWrap.className='cdrop-search-wrap';
+    searchInp=document.createElement('input');
+    searchInp.className='cdrop-search';
+    searchInp.placeholder='🔍 Поиск показателя...';
+    searchWrap.appendChild(searchInp);
+    panel.appendChild(searchWrap);
+  }
+  var list=document.createElement('div');
+  list.className='cdrop-list';
+  panel.appendChild(list);
+
+  wrap.appendChild(trigger);
+  wrap.appendChild(panel);
+  sel.parentNode.insertBefore(wrap,sel.nextSibling);
+
+  function renderList(q){
+    q=(q||'').toLowerCase();
+    list.innerHTML='';
+    var any=false;
+    var kids=Array.prototype.slice.call(sel.children);
+    kids.forEach(function(node){
+      if(node.tagName==='OPTGROUP'){
+        var opts=Array.prototype.slice.call(node.querySelectorAll('option')).filter(function(o){
+          return !q||o.textContent.toLowerCase().indexOf(q)>=0;
+        });
+        if(!opts.length)return;
+        var gl=document.createElement('div');gl.className='cdrop-grp';gl.textContent=node.label;
+        list.appendChild(gl);
+        opts.forEach(function(o){list.appendChild(makeOpt(o));any=true;});
+      } else if(node.tagName==='OPTION'){
+        if(q&&node.textContent.toLowerCase().indexOf(q)<0)return;
+        list.appendChild(makeOpt(node));any=true;
+      }
+    });
+    if(!any){var e=document.createElement('div');e.className='cdrop-empty';e.textContent='Ничего не найдено';list.appendChild(e);}
+  }
+  function makeOpt(o){
+    var d=document.createElement('div');
+    d.className='cdrop-opt'+(o.value===sel.value?' sel':'');
+    d.innerHTML='<span class="cd-dot"></span><span>'+o.textContent+'</span>';
+    d.onclick=function(){
+      sel.value=o.value;
+      updateTrigger();
+      close();
+      sel.dispatchEvent(new Event('change',{bubbles:true}));
+    };
+    return d;
+  }
+  function updateTrigger(){
+    var o=sel.options[sel.selectedIndex];
+    trigger.querySelector('.cdrop-val').textContent=o?o.textContent:'—';
+  }
+  function open(){
+    document.querySelectorAll('.cdrop.open').forEach(function(c){if(c!==wrap)c.classList.remove('open');});
+    wrap.classList.add('open');
+    // позиционирование вверх, если мало места снизу
+    panel.classList.remove('up','right');
+    var r=trigger.getBoundingClientRect();
+    if(window.innerHeight-r.bottom<260&&r.top>260)panel.classList.add('up');
+    if(r.left+340>window.innerWidth)panel.classList.add('right');
+    renderList('');
+    if(searchInp){searchInp.value='';setTimeout(function(){searchInp.focus();},30);}
+  }
+  function close(){wrap.classList.remove('open');}
+
+  trigger.onclick=function(e){e.stopPropagation();wrap.classList.contains('open')?close():open();};
+  if(searchInp)searchInp.oninput=function(){renderList(this.value);};
+  panel.onclick=function(e){e.stopPropagation();};
+
+  sel.__cdrop={
+    refresh:function(){
+      // пересобрать поиск, если число опций изменилось
+      updateTrigger();
+    },
+    sync:updateTrigger
+  };
+  updateTrigger();
+}
+// глобальное закрытие дропдаунов
+document.addEventListener('click',function(){document.querySelectorAll('.cdrop.open').forEach(function(c){c.classList.remove('open');});});
+
+// синхронизировать визуал кастомного дропдауна с программно изменённым select
+function syncCdrop(id){
+  var el=document.getElementById(id);
+  if(el&&el.__cdrop)el.__cdrop.sync();
+}
+
+// ─── МОБИЛЬНОЕ МЕНЮ (выезжающая боковая панель) ──────────────────────────────
+function toggleSidebar(force){
+  var sb=document.querySelector('.sidebar');
+  var ov=document.getElementById('sidebarOverlay');
+  if(!sb)return;
+  var open=(typeof force==='boolean')?force:!sb.classList.contains('open');
+  sb.classList.toggle('open',open);
+  if(ov)ov.classList.toggle('show',open);
+}
+function closeSidebarIfMobile(){
+  if(window.matchMedia('(max-width:900px)').matches)toggleSidebar(false);
+}
+
+// ─── SIDEBAR ─────────────────────────────────────────────────────────────────
+function buildSidebar(){
+  var gb=document.getElementById('groupBtns');
+  gb.innerHTML='<button class="gbtn active" onclick="setGroup(\'all\',this)">Все</button>';
+  GROUPS.forEach(function(g){
+    gb.innerHTML+='<button class="gbtn" onclick="setGroup(\''+g.id+'\',this)">'+g.label.split(' ')[0]+'</button>';
+  });
+  renderSidebar();
+}
+
+function renderSidebar(){
+  var c=document.getElementById('sidebarList');
+  c.innerHTML='';
+  var groups=activeGroup==='all'?GROUPS:GROUPS.filter(function(g){return g.id===activeGroup;});
+  groups.forEach(function(g){
+    var avail=g.metrics.filter(function(m){return cols.includes(m);});
+    if(!avail.length)return;
+    var div=document.createElement('div');
+    var hdr=document.createElement('div');
+    hdr.className='cat-hdr';
+    hdr.innerHTML='<span>'+g.label+'</span><span>▾</span>';
+    var items=document.createElement('div');
+    items.className='cat-items';
+    avail.forEach(function(m){
+      var it=document.createElement('div');
+      it.className='mitem'+(m===activeMetric?' active':'');
+      it.innerHTML='<span class="mitem-dot"></span>'+m;
+      it.onclick=function(){setActiveMetric(m);};
+      items.appendChild(it);
+    });
+    hdr.onclick=function(){items.classList.toggle('hidden');};
+    div.appendChild(hdr);
+    div.appendChild(items);
+    c.appendChild(div);
+  });
+}
+
+function setGroup(id,btn){
+  activeGroup=id;
+  document.querySelectorAll('.gbtn').forEach(function(b){b.classList.remove('active');});
+  btn.classList.add('active');
+  renderSidebar();
+}
+
+function setActiveMetric(m){
+  activeMetric=m;
+  document.getElementById('mainMetricSel').value=m;
+  syncCdrop('mainMetricSel');
+  document.getElementById('activeMetricLbl').textContent=m;
+  document.getElementById('mainChartTitle').textContent=m;
+  document.querySelectorAll('.mitem').forEach(function(el){
+    el.classList.toggle('active',el.textContent.trim()===m);
+  });
+  if(kpiAutoSync)kpiMetrics=relatedMetrics(m);
+  buildMain();
+  buildPie();
+  buildKPI();
+  buildLeader();
+  closeSidebarIfMobile();
+}
+
+// ─── RANGE / ГОД ──────────────────────────────────────────────────────────────
+function setRange(r,btn){
+  yearRange=r;
+  document.querySelectorAll('.rbtn').forEach(function(b){b.classList.remove('active');});
+  btn.classList.add('active');
+  refreshAll();
+}
+
+function getFiltered(){
+  if(yearRange==='all')return dataset;
+  // выбран конкретный год
+  return dataset.filter(function(d){return d['Год']===yearRange;});
+}
+
+// ─── CHART TYPE ───────────────────────────────────────────────────────────────
+function setChartType(t,btn){
+  chartType=t;
+  document.querySelectorAll('.ctbtn').forEach(function(b){b.classList.remove('active');});
+  btn.classList.add('active');
+  buildMain();
+}
+
+function setSecType(idx,t,btn){
+  secTypes[idx-1]=t;
+  document.querySelectorAll('.sec-card:nth-child('+idx+') .stbtn').forEach(function(b){b.classList.remove('active');});
+  btn.classList.add('active');
+  buildSec(idx);
+}
+
+// ─── TOGGLES ──────────────────────────────────────────────────────────────────
+function toggleLabels(){
+  showLabels=!showLabels;
+  var b=document.getElementById('labelsBtn');
+  b.textContent=showLabels?'ON':'OFF';
+  b.className='toggle-btn '+(showLabels?'toggle-on':'toggle-off');
+  buildMain();buildSec(1);buildSec(2);buildLeader();buildPie();
+}
+
+function togglePct(){
+  showPct=!showPct;
+  var b=document.getElementById('pctBtn');
+  b.textContent=showPct?'ON':'OFF';
+  b.className='toggle-btn '+(showPct?'pct-on':'toggle-off');
+  buildMain();buildSec(1);buildSec(2);buildLeader();buildPie();
+}
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+function fmt(v){
+  if(typeof v!=='number')return v;
+  if(Math.abs(v)>=1000)return v.toLocaleString('ru-RU',{maximumFractionDigits:0});
+  return v.toLocaleString('ru-RU',{maximumFractionDigits:2});
+}
+
+function getCompanies(){
+  var names=[],lists=[];
+  ['comp1','comp2','comp3'].forEach(function(id){
+    var v=document.getElementById(id).value;
+    if(v&&v!=='none'){
+      names.push(v);
+      lists.push(getFiltered().filter(function(r){return r['Компания']===v;}).sort(function(a,b){return a['Год']-b['Год'];}));
+    }
+  });
+  return {names:names,lists:lists};
+}
+
+function getYears(lists){
+  var s=new Set();
+  lists.forEach(function(l){l.forEach(function(r){s.add(r['Год']);});});
+  return [...s].sort();
+}
+
+function dlConfig(type,totals){
+  if(!showLabels)return {display:false};
+  var isPie=type==='pie'||type==='doughnut';
+  return {
+    display:true,
+    color:isPie?'#fff':'#c8d0e0',
+    font:{size:isPie?11:9,weight:'bold'},
+    textStrokeColor:'rgba(0,0,0,0.6)',
+    textStrokeWidth:isPie?2:1,
+    formatter:function(v,ctx){
+      if(v===null||v===undefined||v==='')return null;
+      var n=Number(v);
+      if(isNaN(n))return null;
+      if(isPie){
+        var sum=ctx.chart.data.datasets[0].data.reduce(function(a,b){return a+(Number(b)||0);},0);
+        var pct=sum?((n/sum)*100).toFixed(1)+'%':'';
+        return showPct?pct:fmt(n)+'  '+pct;
+      }
+      if(showPct&&totals&&totals[ctx.dataIndex]>0){
+        return fmt(n)+'\n'+((n/totals[ctx.dataIndex])*100).toFixed(1)+'%';
+      }
+      return fmt(n);
+    },
+    anchor:isPie?'center':'end',
+    align:isPie?'center':'top',
+    offset:2,
+    clamp:true,
+    padding:1
+  };
+}
+
+// ─── MAIN CHART ───────────────────────────────────────────────────────────────
+function buildMain(){
+  var d=getCompanies();
+  var names=d.names,lists=d.lists;
+  var metric=activeMetric;
+  var type=chartType;
+  var ctx=document.getElementById('mainCanvas').getContext('2d');
+  if(mainChart){mainChart.destroy();mainChart=null;}
+  if(!names.length)return;
+
+  var years=getYears(lists);
+  var data,opts,renderType;
+
+  if(type==='pie'||type==='doughnut'||type==='polarArea'){
+    var sums=lists.map(function(l){return l.reduce(function(s,r){return s+(Number(r[metric])||0);},0);});
+    data={labels:names,datasets:[{data:sums,backgroundColor:PIE_C.slice(0,names.length),borderColor:'#07101e',borderWidth:2}]};
+    opts={responsive:true,maintainAspectRatio:false,cutout:type==='doughnut'?'55%':0,
+      plugins:{legend:{position:'bottom',labels:{color:'#8899b0',font:{size:11}}},
+      datalabels:dlConfig(type==='polarArea'?'pie':type)},
+      scales:type==='polarArea'?{r:{grid:{color:'rgba(255,255,255,0.07)'},ticks:{color:'#4b6282',backdropColor:'transparent'}}}:{}};
+    renderType=type;
+  } else if(type==='radar'){
+    data={labels:years.map(String),datasets:lists.map(function(l,i){
+      return {label:names[i],data:years.map(function(y){var r=l.find(function(d){return d['Год']===y;});return r?(Number(r[metric])||0):null;}),
+        borderColor:C[i].line,backgroundColor:C[i].fill,borderWidth:2,pointRadius:4,pointBackgroundColor:C[i].line};
+    })};
+    opts={responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'bottom',labels:{color:'#8899b0',font:{size:11}}},datalabels:{display:false}},
+      scales:{r:{grid:{color:'rgba(255,255,255,0.07)'},angleLines:{color:'rgba(255,255,255,0.07)'},
+        pointLabels:{color:'#8899b0'},ticks:{color:'#4b6282',backdropColor:'transparent'}}}};
+    renderType='radar';
+  } else if(type==='scatter'){
+    data={datasets:lists.map(function(l,i){
+      return {label:names[i],
+        data:years.map(function(y){var r=l.find(function(d){return d['Год']===y;});return r?{x:y,y:(Number(r[metric])||0)}:null;}).filter(Boolean),
+        borderColor:C[i].line,backgroundColor:C[i].line,pointRadius:7,pointHoverRadius:9,showLine:false};
+    })};
+    opts={responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'bottom',labels:{color:'#8899b0',font:{size:11},usePointStyle:true}},
+        datalabels:{display:showLabels,color:'#c8d0e0',font:{size:9,weight:'bold'},align:'top',offset:4,
+          formatter:function(v){return v?fmt(v.y):null;}},
+        tooltip:{callbacks:{label:function(c){return ' '+c.dataset.label+': '+fmt(c.parsed.y);}}}},
+      scales:{x:{type:'linear',grid:{display:false},ticks:{color:'#4b6282',stepSize:1,callback:function(v){return v;}}},
+        y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#4b6282',callback:function(v){return fmt(v);}}}}};
+    renderType='scatter';
+  } else {
+    // line / area / bar / stacked / hbar
+    var isLine=(type==='line'||type==='area');
+    var isArea=(type==='area');
+    var isHbar=(type==='hbar');
+    var isStacked=(type==='stacked');
+    var totals=years.map(function(y){return lists.reduce(function(s,l){var r=l.find(function(d){return d['Год']===y;});return s+(r?Number(r[metric])||0:0);},0);});
+    data={labels:years.map(String),datasets:lists.map(function(l,i){
+      return {label:names[i],
+        data:years.map(function(y){var r=l.find(function(d){return d['Год']===y;});return r!==undefined?(Number(r[metric])||0):null;}),
+        borderColor:C[i].line,
+        backgroundColor:isArea?C[i].fill:(isLine?C[i].fill:C[i].solid),
+        borderWidth:isLine?2.5:0,fill:isArea?true:(type==='line'?false:false),tension:0.35,
+        pointRadius:isLine?5:0,pointHoverRadius:7,pointBackgroundColor:C[i].line,
+        borderRadius:(type==='bar'||isHbar||isStacked)?5:0};
+    })};
+    opts={responsive:true,maintainAspectRatio:false,indexAxis:isHbar?'y':'x',
+      plugins:{legend:{position:'bottom',labels:{color:'#8899b0',font:{size:11},usePointStyle:true}},
+        datalabels:dlConfig(isHbar?'bar':type,totals),
+        tooltip:{callbacks:{label:function(c){return ' '+c.dataset.label+': '+fmt(isHbar?c.parsed.x:c.parsed.y);}}}},
+      scales:{
+        x:{stacked:isStacked,grid:{display:isHbar?true:false,color:'rgba(255,255,255,0.04)'},border:{color:'rgba(255,255,255,0.05)'},
+          ticks:{color:'#4b6282',callback:function(v){return isHbar?fmt(v):(this.getLabelForValue?this.getLabelForValue(v):v);}}},
+        y:{stacked:isStacked,grid:{color:'rgba(255,255,255,0.04)'},border:{color:'transparent'},beginAtZero:false,
+          ticks:{color:'#4b6282',callback:function(v){return isHbar?(this.getLabelForValue?this.getLabelForValue(v):v):fmt(v);}}}}};
+    renderType=(type==='line'||type==='area')?'line':'bar';
+  }
+
+  mainChart=new Chart(ctx,{type:renderType,data:data,options:opts});
+
+  var leg=document.getElementById('mainLegend');
+  leg.innerHTML=names.map(function(n,i){return '<span><span class="leg-dot" style="background:'+C[i].line+'"></span>'+n+'</span>';}).join('');
+}
+
+// ─── PIE CHART ────────────────────────────────────────────────────────────────
+function buildPie(){
+  var d=getCompanies();
+  var names=d.names,lists=d.lists;
+  var metric=activeMetric;
+  var year=parseInt(document.getElementById('pieYearSel').value);
+  var ctx=document.getElementById('pieCanvas').getContext('2d');
+  if(pieChart){pieChart.destroy();pieChart=null;}
+  if(!names.length)return;
+
+  var vals=lists.map(function(l){var r=l.find(function(d){return d['Год']===year;});return r?(Number(r[metric])||0):0;});
+  var total=vals.reduce(function(s,v){return s+v;},0);
+
+  pieChart=new Chart(ctx,{type:'doughnut',
+    data:{labels:names,datasets:[{data:vals,backgroundColor:PIE_C.slice(0,names.length),borderColor:'#07101e',borderWidth:2}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'60%',
+      plugins:{legend:{display:false},
+        datalabels:{display:true,color:'#fff',font:{size:11,weight:'bold'},
+          textStrokeColor:'rgba(0,0,0,0.6)',textStrokeWidth:2,
+          formatter:function(v){
+            if(!total||!v)return null;
+            var pct=((v/total)*100).toFixed(1)+'%';
+            return showPct?pct:(fmt(v)+'\n'+pct);
+          }}}}});
+
+  var leg=document.getElementById('pieLegend');
+  leg.innerHTML=names.map(function(n,i){
+    var pct=total?((vals[i]/total)*100).toFixed(1):'0';
+    return '<span><span class="leg-dot" style="background:'+PIE_C[i]+'"></span>'+n+': '+fmt(vals[i])+' ('+pct+'%)</span>';
+  }).join('');
+}
+
+// ─── SECONDARY CHARTS ─────────────────────────────────────────────────────────
+function buildSec(idx){
+  var d=getCompanies();
+  var names=d.names,lists=d.lists;
+  var metric=document.getElementById('secSel'+idx).value;
+  var type=secTypes[idx-1];
+  var ctx=document.getElementById('secCanvas'+idx).getContext('2d');
+  if(secCharts[idx-1]){secCharts[idx-1].destroy();secCharts[idx-1]=null;}
+  if(!names.length||!metric)return;
+
+  var years=getYears(lists);
+  var data,opts;
+
+  if(type==='doughnut'||type==='polarArea'){
+    var sums=lists.map(function(l){return l.reduce(function(s,r){return s+(Number(r[metric])||0);},0);});
+    data={labels:names,datasets:[{data:sums,backgroundColor:PIE_C.slice(0,names.length),borderColor:'#07101e',borderWidth:2}]};
+    opts={responsive:true,maintainAspectRatio:false,cutout:type==='doughnut'?'55%':0,
+      plugins:{legend:{position:'bottom',labels:{color:'#8899b0',font:{size:10}}},
+        datalabels:{display:showLabels,color:'#fff',font:{size:10,weight:'bold'},
+          textStrokeColor:'rgba(0,0,0,0.6)',textStrokeWidth:2,
+          formatter:function(v,ctx){
+            var sum=ctx.chart.data.datasets[0].data.reduce(function(a,b){return a+(Number(b)||0);},0);
+            return sum?((v/sum)*100).toFixed(1)+'%':null;
+          }}},
+      scales:type==='polarArea'?{r:{grid:{color:'rgba(255,255,255,0.07)'},ticks:{color:'#4b6282',backdropColor:'transparent',font:{size:8}}}}:{}};
+  } else {
+    var isLine=(type==='line'||type==='area');
+    var isArea=(type==='area');
+    var isHbar=(type==='hbar');
+    data={labels:years.map(String),datasets:lists.map(function(l,i){
+      return {label:names[i],
+        data:years.map(function(y){var r=l.find(function(d){return d['Год']===y;});return r?(Number(r[metric])||0):null;}),
+        borderColor:C[i].line,backgroundColor:isArea?C[i].fill:(isLine?C[i].fill:C[i].solid),
+        borderWidth:isLine?2:0,fill:isArea,tension:0.3,
+        pointRadius:isLine?3:0,pointBackgroundColor:C[i].line,
+        borderRadius:(type==='bar'||isHbar)?4:0};
+    })};
+    opts={responsive:true,maintainAspectRatio:false,indexAxis:isHbar?'y':'x',
+      plugins:{legend:{position:'bottom',labels:{color:'#8899b0',font:{size:10},usePointStyle:true}},
+        datalabels:{display:showLabels,color:'#c8d0e0',font:{size:8,weight:'bold'},
+          textStrokeColor:'rgba(0,0,0,0.5)',textStrokeWidth:1,
+          anchor:isHbar?'end':'end',align:isHbar?'right':'top',offset:1,clamp:true,
+          formatter:function(v){return (v!==null&&v!==undefined)?fmt(v):null;}}},
+      scales:{x:{grid:{display:isHbar},ticks:{color:'#4b6282',font:{size:9},callback:function(v){return isHbar?fmt(v):(this.getLabelForValue?this.getLabelForValue(v):v);}}},
+        y:{grid:{color:'rgba(255,255,255,0.03)'},beginAtZero:false,
+          ticks:{color:'#4b6282',font:{size:9},callback:function(v){return isHbar?(this.getLabelForValue?this.getLabelForValue(v):v):fmt(v);}}}}};
+  }
+
+  var renderType=(type==='line'||type==='area')?'line':(type==='hbar'?'bar':type);
+  secCharts[idx-1]=new Chart(ctx,{type:renderType,data:data,options:opts});
+}
+
+// ─── KPI CARDS ────────────────────────────────────────────────────────────────
+// ─── ПАНЕЛЬ ЛИДЕРОВ (связана с главным графиком / главным фильтром) ───────────
+// Для этих показателей «лидер» — это наименьшее значение (долг, мультипликаторы, расходы)
+var LOWER_BETTER=new Set(['Долг','Чистый долг','Долг / EBITDA','EV/EBITDA','P/E (Цена / Прибыль)',
+  'P/S (Цена / Выручка)','P/BV (Цена / Баланс, стоимость)','P/FCF (Цена / Свободный ден, поток)',
+  'Операционные расходы','Процентные расходы','CAPEX / Выручка']);
+
+function companyColorMap(){
+  var map={}, names=[...new Set(dataset.map(function(d){return d['Компания'];}))];
+  names.forEach(function(n,i){map[n]=PIE_C[i%PIE_C.length];});
+  return map;
+}
+function leaderRankFor(metric,year){
+  var arr=dataset.filter(function(d){return d['Год']===year;}).map(function(r){
+    var v=r[metric];
+    var num=(v===null||v===undefined||v===''||isNaN(Number(v)))?null:Number(v);
+    return {name:r['Компания'],val:num};
+  }).filter(function(o){return o.val!==null;});
+  var lower=LOWER_BETTER.has(metric);
+  arr.sort(function(a,b){return lower?a.val-b.val:b.val-a.val;});
+  return {arr:arr,lower:lower};
+}
+function buildLeader(){
+  var host=document.getElementById('leaderBoard');
+  if(!host)return;
+  var metric=activeMetric;
+  var years=[...new Set(dataset.map(function(d){return d['Год'];}))].sort(function(a,b){return a-b;});
+  var sel=document.getElementById('leaderYearSel');
+  var year=(sel&&sel.value)?parseInt(sel.value):years[years.length-1];
+  if(years.indexOf(year)<0)year=years[years.length-1];
+
+  var t=document.getElementById('leaderTitle');
+  if(t)t.textContent='🏆 Лидеры · '+metric.split('(')[0].split(',')[0].trim();
+
+  var cmap=companyColorMap();
+  var medals=['🥇','🥈','🥉'];
+
+  // полоса «лидер по годам»
+  var chips=years.map(function(y){
+    var lead=leaderRankFor(metric,y).arr[0];
+    return '<button class="lead-year-chip'+(y===year?' active':'')+'" onclick="pickLeaderYear('+y+')">'+
+      '<span class="lyc-year">'+y+' год</span>'+
+      '<span class="lyc-lead">🥇 '+(lead?lead.name:'нет данных')+'</span></button>';
+  }).join('');
+
+  // рейтинг за выбранный год
+  var rk=leaderRankFor(metric,year);
+  var maxAbs=rk.arr.length?Math.max.apply(null,rk.arr.map(function(o){return Math.abs(o.val);}).concat([1])):1;
+  var list;
+  if(!rk.arr.length){
+    list='<div class="lead-empty">Нет данных по показателю «'+metric+'» за '+year+' год</div>';
+  } else {
+    list=rk.arr.map(function(o,i){
+      var color=cmap[o.name]||'#3b82f6';
+      var w=Math.max(6,Math.abs(o.val)/maxAbs*100);
+      var badge=i<3?medals[i]:(i+1);
+      return '<div class="lead-row'+(i===0?' leader':'')+'">'+
+        '<div class="lead-rank r'+(i+1)+'">'+badge+'</div>'+
+        '<div class="lead-main">'+
+          '<div class="lead-name"><span class="lead-dot" style="background:'+color+'"></span>'+o.name+
+            (i===0?' <span class="lead-crown">👑 лидер</span>':'')+'</div>'+
+          '<div class="lead-track"><div class="lead-fill" style="width:'+w+'%;background:linear-gradient(90deg,'+color+'aa,'+color+')"></div></div>'+
+        '</div>'+
+        '<div class="lead-val" style="color:'+color+'">'+fmt(o.val)+'</div>'+
+      '</div>';
+    }).join('');
+  }
+  host.innerHTML='<div class="lead-years">'+chips+'</div>'+
+    (rk.lower?'<div class="lead-hint">↓ для этого показателя лидер — наименьшее значение</div>':'')+
+    '<div class="lead-list">'+list+'</div>';
+}
+function pickLeaderYear(y){
+  var sel=document.getElementById('leaderYearSel');
+  if(sel){sel.value=y;syncCdrop('leaderYearSel');}
+  buildLeader();
+}
+
+function buildKPI(){
+  var d=getCompanies();
+  var names=d.names,lists=d.lists;
+  if(!names.length){document.getElementById('kpiRow').innerHTML='';return;}
+
+  var icons={'Выручка':'💰','EBITDA':'📊','Чистая прибыль':'💎','ROE (Рентабельность капитала)':'📈',
+    'ROA (Рентабельность активов)':'📉','EV/EBITDA':'🏷️','Дивиденд на акцию, руб':'💸','Дивидендные выплаты, млрд руб':'💸',
+    'Операционная прибыль':'⚙️','Операционные расходы':'🧾','CAPEX':'🏗️','Свободный денежный поток (FCF)':'💵',
+    'Добыча нефти, млн т':'🛢️','Добыча газа, млрд м3':'🔥','Переработка нефти, млн т':'🏭','Активы':'🏦',
+    'Долг':'⚖️','Чистый долг':'⚖️','Цена акции (ао), руб':'📌','Капитализация, млрд руб':'🏢','EPS (Прибыль на акцию)':'💠',
+    'Рентабельность EBITDA':'📈','Чистая рентабельность':'📈','Дивидендная доходность (ао)':'🎁','Численность персонала, чел':'👥'};
+
+  // единый год для всех карточек
+  var kyEl=document.getElementById('kpiYearSel');
+  if(kyEl&&kyEl.value)kpiYear=parseInt(kyEl.value);
+  var allYears=[...new Set(lists[0]?lists[0].map(function(r){return r['Год'];}):[])].sort(function(a,b){return b-a;});
+  var curY=kpiYear||allYears[0];
+  var prevY=curY-1;
+  document.getElementById('kpiSyncNote').textContent=kpiAutoSync?('· связаны с показателем «'+activeMetric+'»'):'· ручной выбор';
+
+  // используем первую выбранную компанию для значений KPI
+  var list=lists[0]||[];
+
+  document.getElementById('kpiRow').innerHTML=kpiMetrics.map(function(m,i){
+    var color=KPI_COLORS[i%KPI_COLORS.length];
+    var cur=list.find(function(r){return r['Год']===curY;});
+    var prev=list.find(function(r){return r['Год']===prevY;});
+    var v=cur?(Number(cur[m])||0):0;
+    var pv=(prev&&prev[m]!==null&&prev[m]!==undefined)?Number(prev[m]):null;
+    var chg='<span class="neutral">—</span>';
+    if(pv!==null&&pv!==0){
+      var p=((v-pv)/Math.abs(pv)*100).toFixed(1);
+      chg='<span class="'+(p>=0?'up':'down')+'">'+(p>=0?'▲':'▼')+' '+Math.abs(p)+'%</span>';
+    }
+    var short=m.split('(')[0].split(',')[0].trim();
+    return '<div class="kpi-card">'+
+      '<div class="kpi-bar" style="background:'+color+'"></div>'+
+      '<div class="kpi-head">'+
+        '<div class="kpi-lbl" title="'+m+'">'+(icons[m]||'•')+' '+short+'</div>'+
+        '<button class="kpi-metricbtn" title="Выбрать показатель для этой карточки" onclick="event.stopPropagation();chooseKpiMetric('+i+')">⚙</button>'+
+      '</div>'+
+      '<div class="kpi-val" style="color:'+color+'">'+fmt(v)+'</div>'+
+      '<div class="kpi-change">'+chg+'<span style="font-size:9px;color:#4b6282">'+(curY||'—')+'</span></div>'+
+      '</div>';
+  }).join('');
+}
+
+// выбор показателя для конкретной карточки (через всплывающий дропдаун)
+function chooseKpiMetric(i){
+  closeFloatPicker();
+  var cards=document.querySelectorAll('#kpiRow .kpi-card');
+  var card=cards[i];
+  if(!card)return;
+  var sel=document.createElement('select');
+  sel.innerHTML=groupedOptionsHTML();
+  sel.value=kpiMetrics[i];
+  var holder=document.createElement('div');
+  holder.id='kpiFloatPicker';
+  holder.style.cssText='position:absolute;z-index:700;';
+  holder.appendChild(sel);
+  card.style.position='relative';
+  card.appendChild(holder);
+  enhanceSelect(sel);
+  sel.addEventListener('change',function(){
+    kpiMetrics[i]=sel.value;
+    kpiAutoSync=false;
+    updateKpiSyncBtn();
+    closeFloatPicker();
+    buildKPI();
+  });
+  // сразу открыть
+  setTimeout(function(){
+    var t=holder.querySelector('.cdrop-trigger');
+    if(t)t.click();
+  },10);
+}
+function closeFloatPicker(){
+  var ex=document.getElementById('kpiFloatPicker');
+  if(ex)ex.remove();
+}
+
+function toggleKpiSync(){
+  kpiAutoSync=!kpiAutoSync;
+  if(kpiAutoSync)kpiMetrics=relatedMetrics(activeMetric);
+  updateKpiSyncBtn();
+  buildKPI();
+}
+function updateKpiSyncBtn(){
+  var b=document.getElementById('kpiSyncBtn');
+  if(!b)return;
+  b.textContent=kpiAutoSync?'🔗 Авто по показателю: ВКЛ':'🔓 Ручной выбор: ВКЛ';
+  b.className='kc-toggle '+(kpiAutoSync?'kc-on':'kc-off');
+}
+
+// ─── МОДАЛЬНОЕ ОКНО: РАЗНИЦА С ПРОШЛЫМ ГОДОМ ──────────────────────────────────
+function selectedCompanyNames(){
+  var names=[];
+  ['comp1','comp2','comp3'].forEach(function(id){
+    var v=document.getElementById(id).value;
+    if(v&&v!=='none'&&names.indexOf(v)<0)names.push(v);
+  });
+  return names;
+}
+
+function openDiffModal(){
+  var years=[...new Set(dataset.map(function(d){return d['Год'];}))].sort(function(a,b){return b-a;});
+  // годы, для которых есть предыдущий
+  var comparable=years.filter(function(y){return years.indexOf(y-1)>=0;});
+  var ySel=document.getElementById('diffYearSel');
+  ySel.innerHTML=comparable.map(function(y){return '<option value="'+y+'">'+y+' к '+(y-1)+'</option>';}).join('');
+  // по умолчанию — выбранный в KPI год (если сравним) или последний
+  var def=(kpiYear&&comparable.indexOf(kpiYear)>=0)?kpiYear:comparable[0];
+  if(def!==undefined)ySel.value=def;
+
+  var gSel=document.getElementById('diffGroupSel');
+  gSel.innerHTML='<option value="all">📊 Все показатели</option>'+
+    GROUPS.map(function(g){return '<option value="'+g.id+'">'+g.label+'</option>';}).join('');
+
+  document.getElementById('diffModal').classList.add('show');
+  buildDiff();
+}
+function closeDiffModal(){document.getElementById('diffModal').classList.remove('show');}
+
+function buildDiff(){
+  var curY=parseInt(document.getElementById('diffYearSel').value);
+  var prevY=curY-1;
+  var grp=document.getElementById('diffGroupSel').value;
+  var metricsToShow;
+  if(grp==='all')metricsToShow=cols.slice();
+  else{
+    var g=GROUPS.find(function(x){return x.id===grp;});
+    metricsToShow=g?g.metrics.filter(function(m){return cols.indexOf(m)>=0;}):cols.slice();
+  }
+  var names=selectedCompanyNames();
+  document.getElementById('diffSub').textContent=names.join(' · ')+'  |  '+curY+' vs '+prevY;
+
+  var body=document.getElementById('diffBody');
+  if(!names.length){body.innerHTML='<div style="padding:30px;text-align:center;color:#4b6282">Выберите хотя бы одну компанию</div>';return;}
+
+  body.innerHTML=names.map(function(nm,ci){
+    var cur=dataset.find(function(r){return r['Компания']===nm&&r['Год']===curY;});
+    var prev=dataset.find(function(r){return r['Компания']===nm&&r['Год']===prevY;});
+    var color=C[ci%C.length].line;
+    var rows=metricsToShow.map(function(m){
+      var v=cur?cur[m]:null, pv=prev?prev[m]:null;
+      var vn=Number(v), pvn=Number(pv);
+      var hasV=(v!==null&&v!==undefined&&!isNaN(vn));
+      var hasP=(pv!==null&&pv!==undefined&&!isNaN(pvn));
+      if(!hasV&&!hasP)return '';
+      var absd='—',chip='<span class="d-chip d-flat">—</span>';
+      if(hasV&&hasP){
+        var diff=vn-pvn;
+        absd=(diff>0?'+':'')+fmt(diff);
+        if(pvn!==0){
+          var pct=(diff/Math.abs(pvn)*100);
+          var cls=diff>0?'d-up':(diff<0?'d-down':'d-flat');
+          var arr=diff>0?'▲':(diff<0?'▼':'•');
+          chip='<span class="d-chip '+cls+'">'+arr+' '+Math.abs(pct).toFixed(1)+'%</span>';
+        } else {
+          chip='<span class="d-chip '+(diff>0?'d-up':'d-down')+'">'+(diff>0?'▲':'▼')+' new</span>';
+        }
+      }
+      var dcls=(hasV&&hasP&&vn-pvn<0)?'style="color:#f0a3ad"':'';
+      return '<tr>'+
+        '<td title="'+m+'">'+m+'</td>'+
+        '<td>'+(hasP?fmt(pvn):'—')+'</td>'+
+        '<td>'+(hasV?fmt(vn):'—')+'</td>'+
+        '<td '+dcls+'>'+absd+'</td>'+
+        '<td>'+chip+'</td>'+
+      '</tr>';
+    }).join('');
+    return '<div class="diff-comp-block">'+
+      '<div class="diff-comp-title"><span class="dct-dot" style="background:'+color+'"></span>'+nm+'</div>'+
+      '<table class="diff-table"><thead><tr>'+
+        '<th>Показатель</th><th>'+prevY+'</th><th>'+curY+'</th><th>Δ абс.</th><th>Δ %</th>'+
+      '</tr></thead><tbody>'+rows+'</tbody></table>'+
+    '</div>';
+  }).join('');
+}
+
+// ─── TABLE ────────────────────────────────────────────────────────────────────
+function buildTable(){
+  var d=getCompanies();
+  tableRows=[];
+  d.lists.forEach(function(l){l.forEach(function(r){tableRows.push(r);});});
+  renderTable(tableRows);
+}
+
+var showTop=false;
+function renderTable(rows){
+  var tHead=document.getElementById('tHead');
+  var tBody=document.getElementById('tBody');
+  var fixed=['Выручка','EBITDA','Чистая прибыль','Чистый долг','Капитализация, млрд руб','ROE (Рентабельность капитала)','P/E (Цена / Прибыль)','EV/EBITDA','Добыча нефти, млн т'];
+  var show=[activeMetric,...fixed].filter(function(c){return cols.includes(c);});
+  show=[...new Set(show)];
+
+  tHead.innerHTML='<tr><th onclick="sortBy(\'Компания\')">Компания</th><th onclick="sortBy(\'Год\')">Год</th>'+
+    show.map(function(c){return '<th onclick="sortBy(\''+c+'\')" title="'+c+'">'+c.split('(')[0].split(',')[0].trim()+'</th>';}).join('')+'</tr>';
+
+  document.getElementById('tblCount').textContent='— '+rows.length+' строк';
+
+  // max per col for top highlight
+  var maxV={};
+  show.forEach(function(c){maxV[c]=Math.max.apply(null,rows.map(function(r){return Number(r[c])||0;}));});
+
+  tBody.innerHTML=rows.map(function(r){
+    var cells=show.map(function(c){
+      var v=r[c];
+      var n=Number(v);
+      var isTop=showTop&&!isNaN(n)&&n===maxV[c]&&n!==0;
+      var cls=isTop?' class="cell-top"':(n<0?' class="cell-neg"':'');
+      return '<td'+cls+'>'+(typeof v==='number'?fmt(v):(v!==undefined&&v!==null?v:'—'))+'</td>';
+    }).join('');
+    return '<tr><td>'+(r['Компания']||'—')+'</td><td>'+(r['Год']||'—')+'</td>'+cells+'</tr>';
+  }).join('');
+}
+
+function filterTable(q){
+  if(!q){renderTable(tableRows);return;}
+  var lq=q.toLowerCase();
+  renderTable(tableRows.filter(function(r){
+    return String(r['Компания']||'').toLowerCase().includes(lq)||String(r['Год']||'').includes(lq);
+  }));
+}
+
+function sortBy(col){
+  if(sortKey===col)sortAsc=!sortAsc;else{sortKey=col;sortAsc=false;}
+  tableRows.sort(function(a,b){
+    var av=a[col],bv=b[col];
+    if(typeof av==='number'&&typeof bv==='number')return sortAsc?av-bv:bv-av;
+    return sortAsc?String(av).localeCompare(String(bv)):String(bv).localeCompare(String(av));
+  });
+  renderTable(tableRows);
+}
+
+function highlightTop(){
+  showTop=!showTop;
+  renderTable(tableRows);
+  notif('⭐ '+(showTop?'Топ включён':'Топ выключен'),'Максимальные значения '+(showTop?'выделены зелёным':'не выделяются'));
+}
+
+// ─── REFRESH ALL ──────────────────────────────────────────────────────────────
+function refreshAll(){
+  buildMain();
+  buildPie();
+  buildSec(1);buildSec(2);buildLeader();
+  buildKPI();
+  buildTable();
+}
+
+// ─── FILE UPLOAD ──────────────────────────────────────────────────────────────
+function handleUpload(e){
+  var f=e.target.files[0];
+  if(!f)return;
+  var r=new FileReader();
+  r.onload=function(ev){
+    try{
+      var bytes=new Uint8Array(ev.target.result);
+      var wb=XLSX.read(bytes,{type:'array'});
+      var ws=wb.Sheets[wb.SheetNames[0]];
+      var mx=XLSX.utils.sheet_to_json(ws,{header:1});
+      if(mx.length<2)return;
+      var hi=0;
+      for(var i=0;i<Math.min(10,mx.length);i++){
+        if(mx[i]&&mx[i].some(function(c){var v=String(c||'').toLowerCase();return v.includes('год')||v.includes('компания');})){hi=i;break;}
+      }
+      var hdrs=mx[hi].map(function(h){return String(h||'').trim();});
+      var ci=0,yi=hdrs.findIndex(function(h){return h.toLowerCase()==='год';});
+      var added=0,upd=0;
+      for(var i=hi+1;i<mx.length;i++){
+        var row=mx[i];
+        if(!row||!row[ci])continue;
+        var cc=String(row[ci]).trim();
+        var ym=cc.match(/\d{4}/);
+        var year=ym?parseInt(ym[0]):null;
+        if(!year&&yi>=0)year=parseInt(row[yi]);
+        if(!year)continue;
+        var comp=cc.replace(/\d{4}/,'').replace(/[\s,]+/g,' ').trim()||cc;
+        var item={'Компания':comp,'Год':year};
+        hdrs.forEach(function(h,ci2){
+          if(!h||ci2===ci||ci2===yi||h.toLowerCase().includes('валюта'))return;
+          var raw=row[ci2];
+          if(raw!==undefined&&raw!==null&&raw!==''){
+            var cl=String(raw).replace(/\s+/g,'').replace(',','.');
+            var num=parseFloat(cl);
+            item[h]=isNaN(num)?raw:num;
+          }else item[h]=0;
+        });
+        var xi=dataset.findIndex(function(d){return d['Компания']===item['Компания']&&d['Год']===item['Год'];});
+        if(xi>=0){dataset[xi]=Object.assign({},dataset[xi],item);upd++;}else{dataset.push(item);added++;}
+      }
+      if(added||upd){init();notif('✅ Импорт','Добавлено: '+added+' | Обновлено: '+upd);}
+      else notif('⚠️ Ошибка','Данные не найдены');
+    }catch(err){notif('❌ Ошибка',err.message);}
+    e.target.value='';
+  };
+  r.readAsArrayBuffer(f);
+}
+
+// ─── EXPORT CSV ───────────────────────────────────────────────────────────────
+function exportCSV(){
+  if(!dataset.length)return;
+  var keys=Object.keys(dataset[0]);
+  var rows=[keys.join(',')];
+  dataset.forEach(function(r){rows.push(keys.map(function(k){return JSON.stringify(r[k]!==undefined?r[k]:'');}).join(','));});
+  var blob=new Blob([rows.join('\n')],{type:'text/csv'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');a.href=url;a.download='finboard_export.csv';a.click();
+  URL.revokeObjectURL(url);
+  notif('⬇️ Экспорт','Файл finboard_export.csv скачан');
+}
+
+// ─── NOTIFICATION ─────────────────────────────────────────────────────────────
+var notifTimer;
+function notif(title,body){
+  document.getElementById('notifTitle').textContent=title;
+  document.getElementById('notifBody').textContent=body;
+  var el=document.getElementById('notif');
+  el.classList.add('show');
+  clearTimeout(notifTimer);
+  notifTimer=setTimeout(function(){el.classList.remove('show');},3500);
+}
+</script>
+</body>
+</html>
